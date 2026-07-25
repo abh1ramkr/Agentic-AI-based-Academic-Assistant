@@ -2,12 +2,13 @@
 
 > **An Agentic AI-Based Multi-Agent Operations & Performance Analytics Platform.**
 
-![Portfolio Badge](https://img.shields.io/badge/Portfolio-Showcase-6f42c1?style=for-the-badge)
-![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Agentic AI](https://img.shields.io/badge/Agentic_AI-Multi_Agent_Architecture-ff69b4?style=for-the-badge)
-![License](https://img.shields.io/badge/License-Proprietary_All_Rights_Reserved-red?style=for-the-badge)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Python](https://img.shields.io/badge/Python_3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google_Gemini_1.5-8E24AA?style=for-the-badge&logo=googlegemini&logoColor=white)
+![Agentic AI](https://img.shields.io/badge/Agentic_AI-ReAct_Framework-673AB7?style=for-the-badge)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![License](https://img.shields.io/badge/License-Proprietary-D32F2F?style=for-the-badge)
 
 ---
 

@@ -1,0 +1,415 @@
+:root,
+[data-theme="dark"] {
+  /* ── Backgrounds ───────────────────────────── */
+  --bg-page: #0F1110;
+  --bg-secondary: #151817;
+  --bg-surface: #1C1F1D;
+  --bg-elevated: #1F231F;
+  --bg-hover: #232825;
+
+  /* ── Borders & Dividers ────────────────────── */
+  --border: #2A2E2C;
+  --divider: #2A2E2C;
+
+  /* ── Accent ────────────────────────────────── */
+  --accent: #91A56E;
+  --accent-hover: #7E9260;
+  --accent-soft: rgba(145, 165, 110, 0.12);
+
+  /* ── Particles & Blobs ─────────────────────── */
+  --blob-color-1: rgba(145, 165, 110, 0.15);
+  --blob-color-2: rgba(126, 146, 96, 0.15);
+  --particle-color-1: #91A56E;
+  --particle-color-2: #7E9260;
+  --login-grad-bg: linear-gradient(180deg, #0F1110, #151817);
+
+  /* ── Text ──────────────────────────────────── */
+  --text-primary: #F5F5F5;
+  --text-secondary: #B5B5B5;
+  --text-muted: #7C7C7C;
+
+  /* ── Status colors ─────────────────────────── */
+  --badge-pending-bg: #3B3315;
+  --badge-pending-text: #F4C430;
+  --badge-approved-bg: #1F3A24;
+  --badge-approved-text: #4CAF50;
+  --badge-rejected-bg: #3A1C1C;
+  --badge-rejected-text: #EF5350;
+  --badge-issued-bg: #1C2F3A;
+  --badge-issued-text: #42A5F5;
+
+  --btn-approve: #4CAF50;
+  --btn-reject: #EF5350;
+  --btn-issue: #42A5F5;
+  --btn-delete-bg: #3A1C1C;
+  --btn-delete-text: #EF5350;
+  --btn-download: #91A56E;
+
+  /* ── Danger ────────────────────────────────── */
+  --danger: #EF5350;
+  --danger-hover: #E53935;
+  --danger-soft: rgba(239, 83, 80, 0.1);
+
+  /* ── Chat ──────────────────────────────────── */
+  --chat-bg: #0F1110;
+  --bubble-bot: #1C1F1D;
+  --bubble-user: #232825;
+
+  /* ── Sidebar ───────────────────────────────── */
+  --sidebar-bg: #151817;
+  --sidebar-hover: #1F231F;
+  --sidebar-badge: #EF5350;
+  --avatar-bg: #202420;
+
+  /* ── Sidebar brand ─────────────────────────── */
+  --sidebar-brand-text: #F5F5F5;
+
+  /* ── Input ─────────────────────────────────── */
+  --input-bg: #1C1F1D;
+  --input-border: #2A2E2C;
+
+  /* ── Scrollbar ─────────────────────────────── */
+  --scrollbar-track: #151817;
+  --scrollbar-thumb: #2F3432;
+
+  /* ── Card ──────────────────────────────────── */
+  --card-bg: #1C1F1D;
+  --card-border: #2A2E2C;
+
+  /* ── Notification ──────────────────────────── */
+  --notif-bg: #1C1F1D;
+  --notif-unread: #202420;
+  --notif-unread-hover: #232825;
+  --notif-read-text: #7C7C7C;
+
+  /* ── Modal ─────────────────────────────────── */
+  --modal-bg: #1C1F1D;
+
+  /* ── Legacy compat vars ────────────────────── */
+  --primary-gradient: linear-gradient(135deg, #91A56E 0%, #7E9260 100%);
+  --card-bg-glass: #1C1F1D;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  /* ── Backgrounds ───────────────────────────── */
+  --bg-page: #F5F1E8;
+  --bg-secondary: #ECE6D8;
+  --bg-surface: #FAF6EE;
+  --bg-elevated: #E6EDD9;
+  --bg-hover: #DCE5C9;
+
+  /* ── Borders & Dividers ────────────────────── */
+  --border: #E2D8C3;
+  --divider: #DDD2BE;
+
+  /* ── Accent ────────────────────────────────── */
+  --accent: #606E52;
+  --accent-hover: #4F5C44;
+  --accent-soft: #E6EDD9;
+
+  /* ── Particles & Blobs ─────────────────────── */
+  --blob-color-1: rgba(96, 110, 82, 0.15);
+  --blob-color-2: rgba(192, 204, 166, 0.2);
+  --particle-color-1: #606E52;
+  --particle-color-2: #91A56E;
+  --login-grad-bg: linear-gradient(180deg, #F5F1E8, #ECE6D8);
+
+  /* ── Text ──────────────────────────────────── */
+  --text-primary: #2F2F2F;
+  --text-secondary: #6B6B6B;
+  --text-muted: #8B8B8B;
+
+  /* ── Status ────────────────────────────────── */
+  --badge-pending-bg: #FFF4D6;
+  --badge-pending-text: #C87F00;
+  --badge-approved-bg: #E6F4EA;
+  --badge-approved-text: #2E7D32;
+  --badge-rejected-bg: #FDECEC;
+  --badge-rejected-text: #C0392B;
+  --badge-issued-bg: #E3F2FD;
+  --badge-issued-text: #1565C0;
+
+  --btn-approve: #2E7D32;
+  --btn-reject: #C0392B;
+  --btn-issue: #1565C0;
+  --btn-delete-bg: #FDECEC;
+  --btn-delete-text: #C0392B;
+  --btn-download: #606E52;
+
+  /* ── Danger ────────────────────────────────── */
+  --danger: #C0392B;
+  --danger-hover: #a93226;
+  --danger-soft: rgba(192, 57, 43, 0.08);
+
+  /* ── Chat ──────────────────────────────────── */
+  --chat-bg: #F5F1E8;
+  --bubble-bot: #FFFFFF;
+  --bubble-user: #E6EDD9;
+
+  /* ── Sidebar ───────────────────────────────── */
+  --sidebar-bg: #ECE6D8;
+  --sidebar-hover: #E6EDD9;
+  --sidebar-badge: #D35400;
+  --avatar-bg: #DCE5C9;
+
+  /* ── Sidebar brand ─────────────────────────── */
+  --sidebar-brand-text: #2F2F2F;
+
+  /* ── Input ─────────────────────────────────── */
+  --input-bg: #FAF6EE;
+  --input-border: #E2D8C3;
+
+  /* ── Scrollbar ─────────────────────────────── */
+  --scrollbar-track: #ECE6D8;
+  --scrollbar-thumb: #C5BCA9;
+
+  /* ── Card ──────────────────────────────────── */
+  --card-bg: #FAF6EE;
+  --card-border: #E2D8C3;
+
+  /* ── Notification ──────────────────────────── */
+  --notif-bg: #FFFFFF;
+  --notif-unread: #E6EDD9;
+  --notif-unread-hover: #DCE5C9;
+  --notif-read-text: #8B8B8B;
+
+  /* ── Modal ─────────────────────────────────── */
+  --modal-bg: #FAF6EE;
+
+  /* ── Legacy compat ─────────────────────────── */
+  --primary-gradient: linear-gradient(135deg, #606E52 0%, #4F5C44 100%);
+  --card-bg-glass: #FAF6EE;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  color-scheme: light;
+}
+
+/* ── Reset ─────────────────────────────────────────────── */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+/* ── Glass card ────────────────────────────────────────── */
+.glass-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+/* ── Buttons ───────────────────────────────────────────── */
+.btn {
+  padding: 12px 32px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-hover);
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+/* ── Input Fields ──────────────────────────────────────── */
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.input-field {
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 16px;
+  transition: all 0.25s ease;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.input-field::placeholder {
+  color: var(--text-muted);
+}
+
+/* ── Theme toggle button ───────────────────────────────── */
+.theme-toggle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Animations ────────────────────────────────────────── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.6s ease-out;
+}
+
+.slide-in {
+  animation: slideIn 0.4s ease-out;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  filter: brightness(1.2);
+}
+
+/* ── Utility ───────────────────────────────────────────── */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.mt-1 {
+  margin-top: 8px;
+}
+
+.mt-2 {
+  margin-top: 16px;
+}
+
+.mt-3 {
+  margin-top: 24px;
+}
+
+.mt-4 {
+  margin-top: 32px;
+}
+
+.mb-1 {
+  margin-bottom: 8px;
+}
+
+.mb-2 {
+  margin-bottom: 16px;
+}
+
+.mb-3 {
+  margin-bottom: 24px;
+}
+
+.mb-4 {
+  margin-bottom: 32px;
+}

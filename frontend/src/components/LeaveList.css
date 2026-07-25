@@ -1,0 +1,181 @@
+.leave-list-container {
+    padding: 2rem;
+    color: var(--text-primary);
+}
+
+.leave-list-container h2 {
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.leave-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.leave-card {
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 1.5rem;
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, border-color 0.2s, background 0.25s ease;
+}
+
+.leave-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+}
+
+.leave-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--divider);
+}
+
+.leave-header h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* ── Status badges ─────────────────────────────────────── */
+.status-badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.pending {
+    background: var(--badge-pending-bg);
+    color: var(--badge-pending-text);
+    border: 1px solid var(--badge-pending-text);
+}
+
+.status-badge.approved {
+    background: var(--badge-approved-bg);
+    color: var(--badge-approved-text);
+    border: 1px solid var(--badge-approved-text);
+}
+
+.status-badge.rejected {
+    background: var(--badge-rejected-bg);
+    color: var(--badge-rejected-text);
+    border: 1px solid var(--badge-rejected-text);
+}
+
+/* ── Details ───────────────────────────────────────────── */
+.leave-details {
+    margin: 1rem 0;
+}
+
+.leave-details p {
+    margin: 0.45rem 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.leave-details strong {
+    color: var(--text-primary);
+}
+
+/* ── Actions ───────────────────────────────────────────── */
+.leave-actions {
+    display: flex;
+    gap: 0.7rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.leave-actions button {
+    flex: 1;
+    min-width: 80px;
+    padding: 0.6rem;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.84rem;
+    color: #fff;
+}
+
+.btn-approve {
+    background: var(--btn-approve);
+}
+
+.btn-approve:hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+}
+
+.btn-reject {
+    background: var(--btn-reject);
+}
+
+.btn-reject:hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+}
+
+.btn-delete {
+    background: var(--btn-delete-bg);
+    color: var(--btn-delete-text);
+    border: 1px solid var(--btn-delete-text);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.84rem;
+}
+
+.btn-delete:hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+}
+
+.btn-delete:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ── Messages ──────────────────────────────────────────── */
+.loading-spinner,
+.no-data {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 2.5rem;
+    font-size: 1rem;
+}
+
+.message {
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+}
+
+.message.success {
+    background: var(--badge-approved-bg);
+    border: 1px solid var(--badge-approved-text);
+    color: var(--badge-approved-text);
+}
+
+.message.error {
+    background: var(--badge-rejected-bg);
+    border: 1px solid var(--badge-rejected-text);
+    color: var(--badge-rejected-text);
+}

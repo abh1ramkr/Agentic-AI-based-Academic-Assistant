@@ -1,0 +1,338 @@
+/* AttendanceMarker.css */
+
+.am-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.am-modal {
+    background: var(--modal-bg);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    animation: am-slide-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes am-slide-in {
+    from {
+        opacity: 0;
+        transform: scale(0.92) translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Header */
+.am-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.am-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 4px;
+}
+
+.am-subtitle {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    margin: 0;
+}
+
+.am-close {
+    background: var(--bg-hover);
+    border: none;
+    color: var(--text-primary);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.am-close:hover {
+    background: var(--bg-elevated);
+}
+
+/* Controls row */
+.am-controls {
+    display: flex;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.am-select,
+.am-date {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    outline: none;
+    transition: border 0.2s, background 0.2s;
+    cursor: pointer;
+}
+
+.am-select:focus,
+.am-date:focus {
+    border-color: var(--accent);
+    background: var(--bg-surface);
+}
+
+.am-select option {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+/* Bulk buttons row */
+.am-bulk-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 24px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+}
+
+.am-bulk-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+}
+
+.am-bulk-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.9;
+}
+
+.am-bulk-btn.present {
+    background: var(--badge-approved-bg);
+    color: var(--badge-approved-text);
+}
+
+.am-bulk-btn.absent {
+    background: var(--badge-rejected-bg);
+    color: var(--badge-rejected-text);
+}
+
+.am-summary {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+/* Student roster */
+.am-roster {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+.am-loading,
+.am-error {
+    text-align: center;
+    padding: 32px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.am-error {
+    color: var(--danger);
+}
+
+.am-student-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-radius: 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.18s ease;
+}
+
+.am-student-row.present {
+    background: var(--badge-approved-bg);
+    border-color: var(--badge-approved-bg);
+}
+
+.am-student-row.absent {
+    background: var(--danger-soft);
+    border-color: var(--danger-soft);
+}
+
+.am-student-row:hover {
+    transform: translateX(3px);
+}
+
+.am-student-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.am-student-name {
+    font-size: 0.93rem;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.am-student-id {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.am-student-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.am-pct {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-width: 38px;
+    text-align: right;
+}
+
+.am-pct.low {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.am-toggle {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-width: 90px;
+    text-align: center;
+    transition: all 0.18s;
+}
+
+.am-toggle.on {
+    background: var(--badge-approved-bg);
+    color: var(--badge-approved-text);
+    border: 1px solid var(--badge-approved-bg);
+}
+
+.am-toggle.off {
+    background: var(--badge-rejected-bg);
+    color: var(--badge-rejected-text);
+    border: 1px solid var(--badge-rejected-bg);
+}
+
+/* Result screen */
+.am-result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px;
+    gap: 12px;
+    text-align: center;
+}
+
+.am-result-icon {
+    font-size: 3rem;
+}
+
+.am-result h3 {
+    color: var(--text-primary);
+    font-size: 1.2rem;
+    margin: 0;
+}
+
+.am-result p {
+    color: var(--text-secondary);
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.am-notif-note {
+    color: #ffeaa7 !important;
+}
+
+.am-done-btn {
+    margin-top: 12px;
+    padding: 10px 32px;
+    border-radius: 24px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 14px var(--accent-soft);
+}
+
+.am-done-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px var(--accent-soft);
+}
+
+/* Footer */
+.am-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+}
+
+.am-submit-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 14px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    box-shadow: 0 4px 16px var(--accent-soft);
+}
+
+.am-submit-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px var(--accent-hover);
+}
+
+.am-submit-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

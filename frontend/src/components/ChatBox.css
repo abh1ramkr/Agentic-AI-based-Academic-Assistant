@@ -1,0 +1,433 @@
+/* ChatBox.css */
+.chatbox-container {
+    display: flex;
+    flex-direction: column;
+    height: 600px;
+    background: var(--chat-bg);
+    border-radius: 0;
+    overflow: hidden;
+    position: relative;
+    border: none;
+    transition: background 0.25s ease;
+}
+
+.messages-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--chat-bg);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.messages-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.messages-container::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+}
+
+.message {
+    display: flex;
+    animation: fadeIn 0.4s ease-out forwards;
+    opacity: 0;
+    transform: translateY(10px);
+    max-width: 85%;
+}
+
+/* History messages: skip the fadeIn animation */
+.message.no-anim {
+    animation: none;
+    opacity: 1;
+    transform: none;
+}
+
+@keyframes fadeIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.message.user {
+    align-self: flex-end;
+}
+
+.message.bot {
+    align-self: flex-start;
+}
+
+.message-content {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.message.user .message-content {
+    flex-direction: row-reverse;
+}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: var(--avatar-bg);
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+}
+
+.message-bubble {
+    padding: 14px 18px;
+    border-radius: 18px;
+    position: relative;
+    line-height: 1.5;
+    font-size: 0.95rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    white-space: pre-wrap;
+}
+
+.message.bot .message-bubble {
+    background: var(--bubble-bot);
+    color: var(--text-primary);
+    border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+}
+
+.message.user .message-bubble {
+    background: var(--bubble-user);
+    color: var(--text-primary);
+    border-bottom-right-radius: 4px;
+    border: 1px solid var(--border);
+}
+
+.message-time {
+    display: block;
+    font-size: 0.7rem;
+    margin-top: 6px;
+    opacity: 0.5;
+    text-align: right;
+    color: var(--text-muted);
+}
+
+/* ── Quick action chips ───────────────────────────────── */
+.quick-actions {
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    scrollbar-width: none;
+}
+
+.quick-actions::-webkit-scrollbar {
+    display: none;
+}
+
+.quick-action-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.quick-action-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+}
+
+/* ── Input area ───────────────────────────────────────── */
+.chat-input-form {
+    padding: 14px 16px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.chat-input {
+    flex: 1;
+    padding: 11px 18px;
+    border-radius: 10px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
+    font-size: 0.93rem;
+    transition: all 0.2s ease;
+}
+
+.chat-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.chat-input::placeholder {
+    color: var(--text-muted);
+}
+
+.send-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.send-btn:hover:not(:disabled) {
+    background: var(--accent-hover);
+    transform: scale(1.05);
+}
+
+.send-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--border);
+}
+
+/* ── Typing indicator ─────────────────────────────────── */
+.typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+}
+
+.typing-indicator span {
+    width: 6px;
+    height: 6px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.typing-indicator span:nth-child(1) {
+    animation-delay: -0.32s;
+}
+
+.typing-indicator span:nth-child(2) {
+    animation-delay: -0.16s;
+}
+
+@keyframes bounce {
+
+    0%,
+    80%,
+    100% {
+        transform: scale(0);
+    }
+
+    40% {
+        transform: scale(1);
+    }
+}
+
+/* ── Mailto button inside bot bubble ──────────────────── */
+.mailto-send-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 9px 20px;
+    border-radius: 24px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.2s ease;
+    border: none;
+    white-space: nowrap;
+}
+
+.mailto-send-btn:hover {
+    background: var(--accent-hover);
+    transform: translateY(-2px) scale(1.02);
+    color: #fff;
+    text-decoration: none;
+}
+
+/* ── Selection Mode UI ────────────────────────────────── */
+.chatbox-header-actions {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    z-index: 10;
+}
+
+.edit-messages-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.edit-messages-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.selection-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    animation: slideDown 0.3s ease;
+    z-index: 20;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.selection-count {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+.selection-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.delete-selected-btn,
+.cancel-selection-btn {
+    padding: 6px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+}
+
+.delete-selected-btn {
+    background: #e74c3c;
+    color: white;
+}
+
+.delete-selected-btn:hover:not(:disabled) {
+    background: #c0392b;
+}
+
+.delete-selected-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.cancel-selection-btn {
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+}
+
+.cancel-selection-btn:hover {
+    background: var(--border);
+}
+
+.messages-container.selection-mode {
+    padding-top: 10px;
+}
+
+.message {
+    transition: transform 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.message.selected {
+    transform: scale(0.98);
+}
+
+.message-checkbox {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: var(--bg-surface);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.message-checkbox.checked {
+    background: #e74c3c;
+    border-color: #e74c3c;
+}
+
+.quick-actions.hidden {
+    display: none !important;
+}
+
+/* ── Date Dividers ──────────────────────────────────────── */
+.chat-date-divider {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0;
+    position: relative;
+    z-index: 1;
+}
+
+.chat-date-divider span {
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border);
+}

@@ -1,0 +1,359 @@
+/* ── Theme Variables (Isolated to Help Modal) ────────────────────── */
+:root {
+    /* Fallback/Dark Mode Default */
+    --hm-overlay: rgba(0, 0, 0, 0.6);
+    --hm-bg: #1C1F1D;
+    --hm-surface: #202420;
+    --hm-border: #2A2E2C;
+    --hm-divider: #2A2E2C;
+    --hm-text-primary: #F5F5F5;
+    --hm-text-secondary: #B5B5B5;
+    --hm-text-muted: #7C7C7C;
+    --hm-accent: #91A56E;
+    --hm-accent-soft: rgba(145, 165, 110, 0.12);
+}
+
+[data-theme="dark"] .help-overlay-container {
+    --hm-overlay: rgba(0, 0, 0, 0.6);
+    --hm-bg: #1C1F1D;
+    --hm-surface: #202420;
+    --hm-border: #2A2E2C;
+    --hm-divider: #2A2E2C;
+    --hm-text-primary: #F5F5F5;
+    --hm-text-secondary: #B5B5B5;
+    --hm-text-muted: #7C7C7C;
+    --hm-accent: #91A56E;
+    --hm-accent-soft: rgba(145, 165, 110, 0.12);
+}
+
+[data-theme="light"] .help-overlay-container {
+    --hm-overlay: rgba(0, 0, 0, 0.25);
+    --hm-bg: #FAF6EE;
+    --hm-surface: #FFFFFF;
+    --hm-border: #E2D8C3;
+    --hm-divider: #DDD2BE;
+    --hm-text-primary: #2F2F2F;
+    --hm-text-secondary: #6B6B6B;
+    --hm-text-muted: #8B8B8B;
+    --hm-accent: #606E52;
+    --hm-accent-soft: #E6EDD9;
+}
+
+/* ── Help Modal Overlay ─────────────────────────────────────── */
+.help-overlay-container {
+    position: fixed;
+    inset: 0;
+    background: var(--hm-overlay);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: help-fade-in 0.22s ease;
+}
+
+@keyframes help-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ── Modal Panel ─────────────────────────────────────────────── */
+.help-modal {
+    position: relative;
+    background: var(--hm-bg);
+    border: 1px solid var(--hm-border);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 680px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--hm-border);
+    animation: help-slide-up 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+@keyframes help-slide-up {
+    from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.help-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid var(--hm-divider);
+    flex-shrink: 0;
+}
+
+.help-modal-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--hm-accent-soft);
+    color: var(--hm-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.help-modal-title-group {
+    flex: 1;
+}
+
+.help-modal-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--hm-text-primary);
+    margin: 0 0 3px;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.help-modal-subtitle {
+    font-size: 0.82rem;
+    color: var(--hm-text-muted);
+    margin: 0;
+}
+
+.help-close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--hm-border);
+    background: var(--hm-surface);
+    color: var(--hm-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.help-close-btn:hover {
+    background: var(--hm-accent-soft);
+    color: var(--hm-accent);
+    border-color: var(--hm-accent);
+}
+
+/* ── Scrollable Body ─────────────────────────────────────────── */
+.help-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 26px 26px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hm-accent) transparent;
+}
+
+.help-modal-body::-webkit-scrollbar {
+    width: 5px;
+}
+
+.help-modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.help-modal-body::-webkit-scrollbar-thumb {
+    background: var(--hm-accent);
+    border-radius: 10px;
+}
+
+/* ── Feature Sections ────────────────────────────────────────── */
+.help-section {
+    margin-bottom: 24px;
+}
+
+.help-section:last-child {
+    margin-bottom: 0;
+}
+
+.help-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.help-section-icon {
+    color: var(--hm-accent);
+    display: flex;
+}
+
+.help-section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--hm-accent);
+    margin: 0;
+    letter-spacing: 0.25px;
+}
+
+/* ── Badges ──────────────────────────────────────────────────── */
+.help-section-badge {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.badge-student {
+    background: var(--hm-accent-soft);
+    color: var(--hm-accent);
+    border: 1px solid var(--hm-border);
+}
+
+.badge-faculty {
+    background: var(--hm-accent-soft);
+    color: var(--hm-accent);
+    border: 1px solid var(--hm-border);
+}
+
+/* ── Card holding the description and examples ──────────────── */
+.help-section-card {
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-border);
+    border-radius: 14px;
+    padding: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.help-section-card:hover {
+    border-color: var(--hm-accent);
+}
+
+.help-section-desc {
+    font-size: 0.85rem;
+    color: var(--hm-text-secondary);
+    margin: 0 0 12px;
+    line-height: 1.55;
+}
+
+/* ── Example prompts ─────────────────────────────────────────── */
+.help-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.help-example {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--hm-bg);
+    border: 1px solid var(--hm-border);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--hm-text-muted);
+    font-style: italic;
+    cursor: default;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.help-example:hover {
+    background: var(--hm-accent-soft);
+    border-color: var(--hm-accent);
+    color: var(--hm-accent);
+}
+
+.help-example-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--hm-text-muted);
+    flex-shrink: 0;
+    margin-top: 6px;
+    transition: background 0.2s;
+}
+
+.help-example:hover .help-example-dot {
+    background: var(--hm-accent);
+}
+
+/* ── Footer tip ─────────────────────────────────────────────── */
+.help-modal-footer {
+    padding: 16px 26px;
+    border-top: 1px solid var(--hm-divider);
+    background: var(--hm-surface);
+    flex-shrink: 0;
+}
+
+.help-footer-text {
+    font-size: 0.82rem;
+    color: var(--hm-text-secondary);
+    line-height: 1.5;
+    margin: 0;
+    text-align: center;
+}
+
+.help-footer-text strong {
+    color: var(--hm-accent);
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 600px) {
+    .help-modal {
+        max-height: 95vh;
+        border-radius: 18px;
+    }
+
+    .help-modal-header {
+        padding: 18px 18px 14px;
+    }
+
+    .help-modal-body {
+        padding: 16px 18px 20px;
+    }
+
+    .help-modal-footer {
+        padding: 16px 18px;
+    }
+}
+
+/* ── Sidebar Help Button ─────────────────────────────────────── */
+.sidebar-help-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.15s;
+    letter-spacing: 0.2px;
+    margin-top: auto;
+}
+
+.sidebar-help-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateX(4px);
+}

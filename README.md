@@ -13,77 +13,55 @@
 
 ## Executive Overview
 
-The **Agentic AI Academic Assistant** is an intelligent, multi-agent platform designed to automate academic administration, attendance monitoring, performance analytics, and student-faculty communication for higher education institutions. 
+The **Agentic AI Academic Assistant** is an intelligent, full-stack platform designed to modernize academic operations and administrative workflows for higher education institutions. 
 
-Using a specialized multi-agent orchestration pattern, the platform classifies complex user intents in natural language and routes queries to dedicated task agents.
+Replacing traditional static portals, the platform provides a conversational Reason-Act-Observe (ReAct) framework where students and faculty interact with institutional data through natural language.
 
 ---
 
 ## Key Capabilities
 
-- **Intent Classification & Intelligent Routing**: Uses hybrid keyword matching, fuzzy logic algorithms, and LLM classification fallback to map incoming queries to domain-specific execution agents.
-- **Multi-Role Portal Architecture**: Provides secure, role-based access for Students, Faculty Members, Department Heads (HODs), and Administrators.
-- **Attendance Analytics & Threshold Calculation**: Tracks class attendance percentages, predicts required attendance to meet target thresholds, and supports bulk/single attendance updates by faculty.
-- **Academic Performance & Grade Tracking**: Analyzes subject-wise marks, computes CGPA/GPA metrics, and generates academic progress summaries.
-- **Automated Workflow Processing**: Manages student leave applications, duty leave (OD) requests, and certificate requests through multi-turn conversational agents.
-- **Asynchronous Task & Reminder Scheduling**: Executes background monitoring jobs to dispatch automated assignment deadline alerts and event notifications.
-- **Enterprise Security**: Implements JWT stateless authentication, bcrypt password hashing, and endpoint authorization middleware.
+- **Natural Language Intent Resolution**: Interprets natural language queries using a three-layer pipeline combining keyword heuristics, fuzzy string matching, and LLM fallback.
+- **Role-Based Portal Access**: Provides secure, role-restricted portals for Students, Faculty Members, Department Heads (HODs), and Administrators.
+- **Academic Performance & Attendance Tracking**: Automates attendance percentage tracking, minimum threshold predictions, and grade analytics.
+- **Conversational Workflow Execution**: Supports multi-turn conversational state management for student leave submissions, duty leave (OD), and certificate approval workflows.
+- **Automated Alerts & PDF Document Generation**: Dispatches low-attendance notifications and generates downloadable PDF certificates upon approval.
+- **Enterprise Security**: Enforces JWT stateless authentication, bcrypt password hashing, and role-based access control.
 
 ---
 
 ## Multi-Agent System Architecture
 
-The core of the system relies on an agentic orchestration layer where user requests are processed by specialized autonomous sub-agents based on context and intent.
+The core of the system relies on a streamlined 4-Agent Orchestration Framework designed for modularity and efficient execution without unnecessary complexity:
 
 ```mermaid
 graph TD
-    Client[Student / Faculty Web Client] -->|HTTP / REST API| Gateway[FastAPI API Gateway]
-    Gateway -->|JWT Authentication & Authorization| Controller[Agent Executor Controller]
+    UserClient[Presentation Layer: Student / Faculty Interface] -->|Natural Language Request| Gateway[FastAPI Backend Gateway]
     
-    Controller -->|Raw Query String| IntentClassifier[Intent Classifier Agent]
-    IntentClassifier -->|Fuzzy Match & LLM Classification| IntentCategory{Intent Dispatcher}
-
-    IntentCategory -->|attendance / update_attendance| AttendanceAgent[Attendance Analytics & Marking Agent]
-    IntentCategory -->|performance / marks / gpa| PerformanceAgent[Performance & Grade Tracking Agent]
-    IntentCategory -->|leave_request| LeaveAgent[Leave & Duty Leave Request Agent]
-    IntentCategory -->|certificate / pending_requests| CertificateAgent[Certificate & Document Workflow Agent]
-    IntentCategory -->|assignments / create_assignment| AssignmentAgent[Assignment Management Agent]
-    IntentCategory -->|announcements / create_announcement| AnnouncementAgent[Announcement & Event Agent]
-    IntentCategory -->|faculty / hod / student_info| DirectoryAgent[Faculty & Department Directory Agent]
-    IntentCategory -->|compose_email / send_alerts| EmailAgent[Automated Email & Communication Agent]
-
-    AttendanceAgent --> Database[(SQLite Database Layer)]
-    PerformanceAgent --> Database
-    LeaveAgent --> Database
-    CertificateAgent --> Database
-    AssignmentAgent --> Database
-    AnnouncementAgent --> Database
-    DirectoryAgent --> Database
-    EmailAgent --> NotificationSvc[Notification & SMTP Service]
-
-    subgraph Background Processing
-        Scheduler[APScheduler Background Worker] -->|Hourly Interval Jobs| DeadlineAgent[Assignment & Event Reminder Agent]
-        DeadlineAgent --> Database
-        DeadlineAgent --> NotificationSvc
+    subgraph Agentic Orchestration Layer
+        Gateway -->|Raw Prompt| IntentAgent[1. Intent Classifier Agent]
+        IntentAgent -->|Classified Intent & Parameters| ServiceAgent[2. Service Execution Agent]
+        
+        ServiceAgent -->|Queries / Updates| Database[(Data Layer: SQLite Database)]
+        ServiceAgent -->|Raw Execution Result & DB Context| ResponseAgent[3. Response Generation Agent]
+        
+        ServiceAgent -->|Triggers Warnings & Alerts| NotifAgent[4. Notification Agent]
     end
+
+    ResponseAgent -->|Grounded Natural Language Response| UserClient
+    NotifAgent -->|In-App & Email Alerts| UserClient
 ```
 
 ---
 
-## Specialized Agent Definitions
+## Core Agents Overview
 
-| Agent Module | Responsibility | Key Functions |
+| Core Agent | Primary Responsibility | Functional Description |
 | :--- | :--- | :--- |
-| **Intent Classifier Agent** (`intent_classifier.py`) | Natural language understanding & query routing | Fuzzy matching, regex patterns, LLM fallback classification |
-| **Attendance Analytics & Marking Agent** | Student attendance evaluation & management | Calculates percentage, calculates missed class allowance, updates attendance records |
-| **Performance & Grade Tracking Agent** | Academic progress evaluation | Computes subject marks, CGPA trends, and academic performance reports |
-| **Leave & Duty Leave Request Agent** | Conversational leave workflow | Multi-turn stateful leave application submission and faculty approval tracking |
-| **Certificate & Document Workflow Agent** | Academic document requests | Processes Bonafide and Conduct certificate requests; triggers PDF document generation |
-| **Assignment Management Agent** | Assignment lifecycle handling | Creates assignments, checks due dates, lists pending submissions |
-| **Announcement & Event Agent** | Departmental communications | Posts announcements, alerts students of upcoming tests and department events |
-| **Faculty & Department Directory Agent** | Information retrieval | Resolves queries on faculty subjects, HOD information, and class rosters |
-| **Automated Email & Communication Agent** | Communication dispatch | Generates low-attendance warning emails and composes teacher-student messages |
-| **Assignment & Event Reminder Agent** (`reminder_agent.py`) | Proactive background reminders | Hourly scheduled worker sending 3-day and 24-hour deadline notifications |
+| **1. Intent Classifier Agent** | Natural Language Interpretation | Classifies raw user queries into predefined intent categories using a hybrid mechanism of keyword matching, fuzzy logic, and LLM fallback. |
+| **2. Service Execution Agent** | Task Dispatch & Database Operations | Determines which academic service is required (Attendance, Grades, Leave, Certificate, Assignments, Faculty Directory) and executes real-time database operations. |
+| **3. Response Generation Agent** | Natural Language Synthesis | Synthesizes database results and conversation history into context-aware, database-grounded natural language responses using Google Gemini 1.5 Flash. |
+| **4. Notification Agent** | Alert & Dispatch Management | Manages real-time in-app alerts, low-attendance warning triggers, and automated email dispatches for academic events and deadline reminders. |
 
 ---
 
@@ -95,7 +73,7 @@ graph TD
 | **UI Component Styling** | Vanilla CSS, Design Tokens, Glassmorphism Aesthetics |
 | **Backend Framework** | FastAPI, Uvicorn (ASGI Web Server) |
 | **Programming Language** | Python 3.10+ |
-| **Agentic AI & Orchestration** | Google Gemini SDK, Custom Function Execution Engine |
+| **Agentic AI & Orchestration** | Google Gemini SDK, Custom ReAct Function Execution Engine |
 | **Database & ORM** | SQLite, SQLAlchemy ORM |
 | **Task Scheduling** | Advanced Python Scheduler (APScheduler) |
 | **Security & Auth** | PyJWT, Passlib (Bcrypt Password Hashing) |
@@ -108,8 +86,8 @@ graph TD
 agentic-ai-academic-assistant/
 ├── backend/
 │   ├── agents/
-│   │   ├── agent_executor.py       # Multi-agent routing & execution engine
-│   │   ├── intent_classifier.py    # Intent classification logic
+│   │   ├── agent_executor.py       # Core multi-agent routing & execution engine
+│   │   ├── intent_classifier.py    # Intent classification module
 │   │   └── reminder_agent.py       # Asynchronous background scheduler
 │   ├── models/
 │   │   └── database.py             # SQLAlchemy ORM models & database schema

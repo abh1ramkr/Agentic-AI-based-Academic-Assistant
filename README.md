@@ -5,7 +5,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Python](https://img.shields.io/badge/Python_3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Google Gemini](https://img.shields.io/badge/Google_Gemini_1.5-8E24AA?style=for-the-badge&logo=googlegemini&logoColor=white)
+![Llama 3.1](https://img.shields.io/badge/Llama_3.1_8B_(Groq)-8E24AA?style=for-the-badge&logo=meta&logoColor=white)
 ![Agentic AI](https://img.shields.io/badge/Agentic_AI-ReAct_Framework-673AB7?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![License](https://img.shields.io/badge/License-Proprietary-D32F2F?style=for-the-badge)
@@ -26,7 +26,7 @@ Built on an **agentic conversational framework**, the system replaces static por
 - **Agentic Multi-Turn Conversational Workflows**: Maintains per-user conversational states to guide multi-step workflows such as bulk attendance marking, leave requests, duty leave (OD), and certificate approvals.
 - **Autonomous Task Execution**: Autonomously performs academic operations including attendance percentage calculation, threshold analysis, grade analytics, and personalized study recommendations.
 - **Automated Alerts & Document Generation**: Dispatches automated low-attendance warning alerts, triggers real-time notifications, and creates downloadable PDF certificates upon approval.
-- **Multi-Role Portal Access & Security**: Enforces role-based access for Students, Faculty Members, Department Heads (HODs), and Administrators using JWT-based stateless authentication and bcrypt password encryption.
+- **Multi-Role Portal Access & Security**: Enforces role-based access for Students, Faculty Members, Department Heads (HODs), and Administrators using JWT-based stateless authentication and bcrypt password hashing.
 
 ---
 
@@ -60,7 +60,7 @@ graph TD
 | :--- | :--- | :--- |
 | **1. Intent Classifier Agent** | Natural Language Understanding | Classifies raw user queries into predefined intent categories using a hybrid agentic mechanism of keyword matching, fuzzy logic, and LLM fallback. |
 | **2. Service Execution Agent** | Autonomous Task Dispatch | Determines which academic service domain is required (Attendance, Grades, Leave, Certificate, Assignments, Faculty Directory) and executes database operations. |
-| **3. Response Generation Agent** | Database-Grounded Synthesis | Synthesizes execution results into context-aware, database-grounded natural language responses using Google Gemini 1.5 Flash. |
+| **3. Response Generation Agent** | Database-Grounded Synthesis | Synthesizes execution results into context-aware, database-grounded natural language responses using Llama 3.1 8B Instant via Groq. |
 | **4. Notification Agent** | Proactive Alert Dispatch | Manages real-time in-app notifications, automated low-attendance warnings, and email alerts for academic deadlines and events. |
 
 ---
@@ -73,10 +73,10 @@ graph TD
 | **UI Component Styling** | Vanilla CSS, Design Tokens, Glassmorphism Aesthetics |
 | **Backend Framework** | FastAPI, Uvicorn (ASGI Web Server) |
 | **Programming Language** | Python 3.10+ |
-| **Agentic AI & LLM** | Google Gemini 1.5 Flash SDK, Custom ReAct Execution Engine |
+| **Agentic AI & LLM** | Llama 3.1 8B Instant (Groq SDK), Custom ReAct Execution Engine |
 | **Database & ORM** | SQLite, SQLAlchemy ORM |
 | **Task Scheduling** | Advanced Python Scheduler (APScheduler) |
-| **Security & Auth** | PyJWT, Passlib (Bcrypt Password Hashing) |
+| **Security & Auth** | PyJWT, bcrypt (Password Hashing) |
 
 ---
 

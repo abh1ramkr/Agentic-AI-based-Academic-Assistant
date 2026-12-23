@@ -9,15 +9,23 @@ class Settings:
     
     # Gemini Configuration
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "")
+    AI_CHECKPOINT_PATH = os.getenv("AI_CHECKPOINT_PATH", "workflows.sqlite")
+    AI_REQUEST_TIMEOUT_SECONDS = int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "30"))
+    AI_MAX_RETRIES = int(os.getenv("AI_MAX_RETRIES", "2"))
+    AI_HISTORY_LIMIT = int(os.getenv("AI_HISTORY_LIMIT", "10"))
+    AI_CONFIRM_SECONDS = int(os.getenv("AI_CONFIRM_SECONDS", "900"))
     
     # Groq Configuration
     GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
     
     # Database Configuration
-    DATABASE_URL = "sqlite:///./academic_assistant.db"
+    DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./academic_assistant.db")
     
     # JWT Configuration
-    SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-this-in-production")
+    SECRET_KEY = os.environ["SECRET_KEY"]
+    if not SECRET_KEY.strip():
+        raise ValueError("Set SECRET_KEY in backend/.env")
     ALGORITHM = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
     

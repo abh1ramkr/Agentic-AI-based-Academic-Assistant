@@ -1,3 +1,5 @@
+from services.alerts import deliver
+from services.access import departmental, decide, profile_for, reviewers
 from fastapi import APIRouter, Depends, HTTPException, Header, BackgroundTasks
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -10,7 +12,6 @@ from models.database import get_db, Certificate, Notification, User, StudentProf
 from utils.jwt_utils import verify_token
 from utils.email_utils import send_email
 from utils.certificate_generator import generate_certificate_pdf
-from utils.sse_manager import sse_manager
 
 router = APIRouter()
 
@@ -76,7 +77,7 @@ def request_certificate(
     Student submits a certificate request.
     """
     # 1. Get Student Profile
-    profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+    profile = profile_for(db, user_id, "student")
     if not profile:
         raise HTTPException(status_code=404, detail="Student profile not found")
     
@@ -89,12 +90,14 @@ def request_certificate(
         issue_date=datetime.utcnow()
     )
     db.add(new_cert)
+    db.flush()
 
-    # Notify all faculty about the new certificate request
+    # Notify departmental faculty about the new certificate request
     student_user = db.query(User).filter(User.id == user_id).first()
     student_name = student_user.full_name if student_user else "A student"
 
-    faculty_users = db.query(User).filter(User.role == "faculty").all()
+    faculty_users = reviewers(db, profile)
+    alerts = []
     for faculty in faculty_users:
         notif = Notification(
             user_id=faculty.id,
@@ -105,40 +108,9 @@ def request_certificate(
             ),
             is_read=0
         )
-        db.add(notif)
-        
-        # Add a chat message to the faculty's chatbot history
-        chat_msg = ChatHistory(
-            user_id=faculty.id,
-            role='assistant',
-            message=f"📜 **Certificate Request Alert:**\nStudent **{student_name}** has requested a **{request.certificate_name}**.\n\nYou can reply with *'approve {new_cert.id}'* or *'reject {new_cert.id}'*."
-        )
-        db.add(chat_msg)
-
-    db.commit()
-    db.refresh(new_cert)
-
-    # Broadcast to connected SSE faculty clients
-    notif_payload = {
-        "title": "📜 New Certificate Request",
-        "message": f"**{student_name}** has requested a **{request.certificate_name}** ({request.certificate_type})."
-    }
-    
-    # Needs to match the frontend ChatBox's expected fields
-    chat_payload = {
-        "id": chat_msg.id,
-        "role": "assistant",
-        "message": chat_msg.message,
-        "timestamp": datetime.utcnow().isoformat(),
-        "action": None,
-        "mailto_url": None,
-        "is_alert": True
-    }
-    
-    for faculty in faculty_users:
-        sse_manager.push(faculty.id, "new_notification", notif_payload)
-        sse_manager.push(faculty.id, "new_chat_message", chat_payload)
-
+        notif.message += f"\nReply with 'approve certificate #{new_cert.id}' or 'reject certificate #{new_cert.id}'."
+        alerts.append(notif)
+    deliver(db, alerts)
     return new_cert
 
 
@@ -151,18 +123,17 @@ def list_certificates(
     """
     List certificates. 
     - Students see only their own.
-    - Faculty see all.
+    - Faculty see departmental requests.
     """
     if role == "student":
-        profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+        profile = profile_for(db, user_id, "student")
         if not profile:
             raise HTTPException(status_code=404, detail="Student profile not found")
         certs = db.query(Certificate).filter(Certificate.student_id == profile.student_id).all()
         return certs
         
     elif role == "faculty":
-        # Faculty sees all requests (could filter by status via query params later)
-        certs = db.query(Certificate).order_by(Certificate.issue_date.desc()).all()
+        certs = departmental(db, Certificate, user_id).order_by(Certificate.issue_date.desc()).all()
         return certs
     
     else:
@@ -175,6 +146,7 @@ def update_certificate_status(
     status_update: StatusUpdate,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
     role: str = Depends(get_current_user_role)
 ):
     """
@@ -183,12 +155,9 @@ def update_certificate_status(
     if role != "faculty":
         raise HTTPException(status_code=403, detail="Only faculty can update status")
     
-    cert = db.query(Certificate).filter(Certificate.id == cert_id).first()
-    if not cert:
-        raise HTTPException(status_code=404, detail="Certificate request not found")
-        
-    cert.status = status_update.status
+    cert = decide(db, Certificate, user_id, cert_id, status_update.status)
     
+    ready = cert.status in {"approved", "issued"}
     # Notify Student
     # Find the user_id associated with this student_id
     student_profile = db.query(StudentProfile).filter(StudentProfile.student_id == cert.student_id).first()
@@ -196,7 +165,8 @@ def update_certificate_status(
         notification = Notification(
             user_id=student_profile.user_id,
             title=f"Certificate Request Updated",
-            message=f"Your request for {cert.certificate_name} has been {status_update.status}.",
+            message=f"Your request for {cert.certificate_name} has been {status_update.status}."
+                    + (" Your PDF is ready to download." if ready else ""),
             is_read=0
         )
         db.add(notification)
@@ -219,20 +189,9 @@ def update_certificate_status(
             """
             background_tasks.add_task(send_email, user.email, subject, body)
     
-    db.commit()
+    deliver(db, [notification] if student_profile else [],
+            action=f"download_certificate:{cert.id}" if ready else None)
     db.refresh(cert)
-
-    # Broadcast to connected SSE student client
-    if student_profile:
-        sse_manager.push(
-            student_profile.user_id,
-            "new_notification",
-            {
-                "title": "Certificate Request Updated",
-                "message": f"Your request for {cert.certificate_name} has been {status_update.status}."
-            }
-        )
-
     return cert
 
 
@@ -253,11 +212,12 @@ def download_certificate(
     # Authorization Check
     if role == "student":
         # Check if it belongs to this student
-        profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+        profile = profile_for(db, user_id, "student")
         if not profile or cert.student_id != profile.student_id:
             raise HTTPException(status_code=403, detail="Not authorized to access this certificate")
     elif role == "faculty":
-        pass # Faculty can view all
+        if not departmental(db, Certificate, user_id).filter_by(id=cert_id).first():
+            raise HTTPException(403, "Outside department")
     else:
         raise HTTPException(status_code=403, detail="Unauthorized")
         
@@ -292,7 +252,7 @@ def delete_certificate(
     """
     Delete an approved or rejected certificate request.
     - Students can delete their own approved/rejected requests.
-    - Faculty can delete any approved/rejected request.
+    - Faculty can delete departmental approved/rejected request.
     """
     cert = db.query(Certificate).filter(Certificate.id == cert_id).first()
     if not cert:
@@ -300,10 +260,10 @@ def delete_certificate(
 
     # Authorization
     if role == "student":
-        profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+        profile = profile_for(db, user_id, "student")
         if not profile or cert.student_id != profile.student_id:
             raise HTTPException(status_code=403, detail="Not authorized to delete this certificate")
-    elif role != "faculty":
+    elif role != "faculty" or not departmental(db, Certificate, user_id).filter_by(id=cert_id).first():
         raise HTTPException(status_code=403, detail="Unauthorized role")
 
     # Only allow deleting non-pending requests

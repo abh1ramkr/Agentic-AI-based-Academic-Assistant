@@ -25,41 +25,11 @@ async def generate_email_body_with_ai(sender_name: str, sender_id: str,
     Use Gemini to write a professional email body for any topic.
     Falls back to a simple template if Gemini is unavailable.
     """
-    try:
-        from groq import AsyncGroq
-        from config import settings
-        if not settings.GROQ_API_KEY:
-            raise ValueError("No API key")
-
-        client = AsyncGroq(api_key=settings.GROQ_API_KEY)
-
-        prompt = f"""
-Write a complete, professional email body for the following situation:
-
-Sender: {sender_name} ({sender_role})
-Sender ID: {sender_id}
-Recipient: {recipient_name}
-Email topic/purpose: {topic}
-{f'Additional context: {extra_context}' if extra_context else ''}
-
-Instructions:
-- Write ONLY the email body (no subject line, no 'Subject:' prefix)
-- Start with 'Dear {recipient_name},'
-- Write a highly detailed, professional, and convincing multi-paragraph email body.
-- Expand thoroughly on the given topic, making reasonable professional assumptions if needed.
-- End with 'Regards,' then a new line with the sender's name
-- Do NOT use markdown like ** or * in the output, just plain text
-"""
-        chat_completion = await client.chat.completions.create(
-            messages=[{"role": "user", "content": prompt}],
-            model="llama-3.1-8b-instant",
-            temperature=0.7
-        )
-        return chat_completion.choices[0].message.content.strip()
-
-    except Exception as e:
-        # Simple fallback
-        print(f"Groq email gen failed: {e}")
+    from ai.model import generate
+    draft = generate("Draft a brief formal email body without personal identifiers or signature.", topic)
+    if draft:
+        return f"Dear {recipient_name},\n\n{draft}\n\nRegards,\n{sender_name}"
+    else:
         return (
             f"Dear {recipient_name},\n\n"
             f"I am writing this email regarding the following topic: {topic}.\n\n"
@@ -384,10 +354,16 @@ async def prepare_faculty_mailto_response(db, query: str, faculty_id: str):
             )
     
         # Search by name (case-insensitive partial match)
-        student_user = db.query(User).filter(
+        from services.access import roster
+        candidates = roster(db, faculty_profile.user_id).with_entities(StudentProfile.user_id)
+        matches = db.query(User).filter(
+            User.id.in_(candidates),
             User.role == "student",
-            User.full_name.ilike(f"%{student_name_hint}%")
-        ).first()
+            User.full_name.icontains(student_name_hint, autoescape=True)
+        ).limit(2).all()
+        if len(matches) > 1:
+            return "Please specify a unique student name."
+        student_user = matches[0] if matches else None
     
         if not student_user:
             return (

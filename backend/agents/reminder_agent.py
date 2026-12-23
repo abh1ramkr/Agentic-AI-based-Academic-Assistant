@@ -1,3 +1,4 @@
+from services.alerts import deliver
 import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, timedelta
@@ -6,26 +7,18 @@ from models.database import SessionLocal, Assignment, Announcement, Notification
 logger = logging.getLogger(__name__)
 
 def _get_student_user_ids(db, subject_code: str) -> set:
-    """Find all student user_ids for a subject via semester match + attendance records."""
-    user_ids = set()
-    subject_details = db.query(Subject).filter(Subject.subject_code == subject_code).first()
-    if subject_details:
-        semester_students = db.query(StudentProfile).filter(
-            StudentProfile.semester == subject_details.semester
-        ).all()
-        for s in semester_students:
-            user_ids.add(s.user_id)
-    # Also via attendance enrollment (handles semester mismatch)
-    enrolled = db.query(Attendance).filter(Attendance.subject_code == subject_code).all()
-    enrolled_ids = [e.student_id for e in enrolled]
-    if enrolled_ids:
-        profiles = db.query(StudentProfile).filter(StudentProfile.student_id.in_(enrolled_ids)).all()
-        for p in profiles:
-            user_ids.add(p.user_id)
-    return user_ids
+    subject = db.query(Subject).filter_by(subject_code=subject_code).first()
+    if not subject or not subject.department:
+        return set()
+    enrolled = db.query(Attendance.student_id).filter_by(subject_code=subject_code)
+    return {sp.user_id for sp in db.query(StudentProfile).filter_by(
+        department=subject.department, semester=subject.semester).filter(
+        StudentProfile.student_id.in_(enrolled))}
+
 
 def check_assignment_deadlines():
     """Checks assignments and alerts students 3 days and 24 hours before deadline."""
+    alerts = []
     db = SessionLocal()
     try:
         now = datetime.utcnow()
@@ -47,8 +40,8 @@ def check_assignment_deadlines():
                         message=f"Reminder: Your **{assignment.title}** assignment is due {time_str}. Don't forget to submit!",
                         is_read=0
                     )
-                    db.add(notif)
-        db.commit()
+                    alerts.append(notif)
+        deliver(db, alerts)
     except Exception as e:
         logger.error(f"Error checking assignments: {e}")
     finally:
@@ -56,6 +49,7 @@ def check_assignment_deadlines():
 
 def check_announcement_events():
     """Checks announcements and alerts students 3 days and 24 hours before event."""
+    alerts = []
     db = SessionLocal()
     try:
         now = datetime.utcnow()
@@ -77,8 +71,8 @@ def check_announcement_events():
                         message=f"Reminder: **{ann.message}** is happening {time_str}. Be prepared!",
                         is_read=0
                     )
-                    db.add(notif)
-        db.commit()
+                    alerts.append(notif)
+        deliver(db, alerts)
     except Exception as e:
         logger.error(f"Error checking announcements: {e}")
     finally:

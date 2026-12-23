@@ -31,8 +31,8 @@ api.interceptors.request.use(
 );
 
 // API functions
-export const login = async (username, password) => {
-    const response = await api.post('/auth/login', { username, password });
+export const login = async (username, password, role) => {
+    const response = await api.post('/auth/login', { username, password, role });
     return response.data;
 };
 
@@ -111,8 +111,10 @@ export const getPendingCounts = async () => {
     }
 };
 
+export const getAssignedSubjects = async () => (await api.get('/faculty/subjects')).data;
+
 export const getSessionRoster = async (subjectCode) => {
-    const response = await api.get(`/faculty/session-roster?subject_code=${subjectCode}`);
+    const response = await api.get("/faculty/session-roster", { params: { subject_code: subjectCode } });
     return response.data;
 };
 
@@ -210,3 +212,15 @@ export const deleteAnnouncement = (id) => fetchWithAuth(`/announcements/${id}`, 
 });
 
 export default api;
+
+export async function downloadCertificate(id) {
+    const response = await api.get('/certificates/' + id + '/download', { responseType: 'blob' });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Certificate_' + id + '.pdf';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

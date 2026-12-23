@@ -1,15 +1,20 @@
+from ai.attendance_preview import display_message
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from models.database import get_db, ChatHistory
-from agents.agent_executor import handle_query
+from ai.graph import run, clear
+from ai.tools import Context
+from fastapi import BackgroundTasks
+from pydantic import Field
+import logging
 from utils.jwt_utils import verify_token
 
 router = APIRouter()
 
 class ChatRequest(BaseModel):
-    query: str
+    query: str = Field(min_length=1, max_length=2000, pattern=r'\S')
 
 class ChatResponse(BaseModel):
     response: str
@@ -49,7 +54,7 @@ def get_chat_history(
         {
             "id": msg.id,
             "role": msg.role,
-            "message": msg.message,
+            "message": display_message(db, current_user, msg),
             "timestamp": msg.timestamp,
             "action": msg.action,
             "mailto_url": msg.mailto_url
@@ -72,6 +77,7 @@ def delete_chat_messages(
     ).delete(synchronize_session=False)
     
     db.commit()
+    clear(user_id)
     return {"status": "success", "detail": f"Deleted {len(request.message_ids)} messages"}
 
 @router.delete("/clear")
@@ -84,11 +90,13 @@ def clear_chat_history(
     
     db.query(ChatHistory).filter(ChatHistory.user_id == user_id).delete(synchronize_session=False)
     db.commit()
+    clear(user_id)
     return {"status": "success", "detail": "Chat history cleared"}
 
 @router.post("/query", response_model=ChatResponse)
-async def chat_query(
+def chat_query(
     request: ChatRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -111,34 +119,11 @@ async def chat_query(
         db.commit()
         db.refresh(user_msg)
 
-        # 2. Process query through agent
-        from agents.intent_classifier import classify_intent
-        intent = classify_intent(request.query)
-        result = await handle_query(db, user_id, request.query, role, profile_id)
-
-        # Initialize tracking vars for bot response
-        bot_response_text = ""
-        action = None
-        action_data = None
-        mailto_url = None
-
-        # 3. handle_query may return a plain string OR a dict (for mailto / modal actions)
-        if isinstance(result, dict):
-            if result.get("action") == "open_mail":
-                bot_response_text = result.get("bot_message", "Email prepared!")
-                action = "open_mail"
-                mailto_url = result.get("mailto_url", "")
-            elif result.get("action") == "certificate_request":
-                bot_response_text = result.get("bot_message", "Opening certificate request form...")
-                action = "certificate_request"
-            elif result.get("action") == "draft_assignment":
-                bot_response_text = result.get("bot_message", "Opening assignment form...")
-                action = "draft_assignment"
-                action_data = result.get("data")
-            else:
-                bot_response_text = str(result)
-        else:
-            bot_response_text = result
+        intent, result = run(Context(db, current_user, background_tasks, request.query.strip()))
+        bot_response_text = result["bot_message"]
+        action = result.get("action")
+        action_data = result.get("data")
+        mailto_url = result.get("mailto_url")
 
         # 4. Log the Bot response to DB
         bot_msg = ChatHistory(
@@ -163,7 +148,10 @@ async def chat_query(
             bot_message_id=bot_msg.id
         )
         
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Error processing query: {str(e)}")
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as error:
+        db.rollback()
+        logging.getLogger(__name__).error("chat_failed", extra={"error_type":type(error).__name__})
+        raise HTTPException(500, "Unable to complete this request. Check status before retrying.")

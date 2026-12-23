@@ -1,13 +1,11 @@
-import difflib
 import re
-#from openai import OpenAI
-#from config import settings
+
 
 def classify_intent(query: str) -> str:
     """
     Classify user query into one of the predefined intents.
     Prioritizes keyword and fuzzy matching for speed and robustness against typos.
-    Falls back to OpenAI if no keyword match is found and API key is available.
+    Unrecognized requests are handled by the graph.
     
     Intents:
     - attendance: Questions about class attendance
@@ -62,9 +60,9 @@ def classify_intent(query: str) -> str:
             'post an assignment', 'create an assignment', 'give an assignment',
             'post homework', 'create homework', 'give homework', 'make assignment', 'give students assignment'
         ],
-        'assignments': ['assignment', 'homework', 'tutorial', 'deadline', 'due date', 'submissions'],
+        'assignments': ['assignments', 'assignment', 'homework', 'tutorial', 'deadline', 'due date', 'submissions'],
         'create_announcement': ['announce that', 'make an announcement', 'notify students that', 'notify that', 'module test', 'surprise test', 'no classes', 'schedule test', 'create announcement', 'publish announcement', 'send announcement'],
-        'announcements': ['announcement', 'notice', 'upcoming test', 'events', 'tests scheduled'],
+        'announcements': ['announcements', 'announcement', 'notice', 'upcoming test', 'events', 'tests scheduled'],
         'performance': ['marks', 'grade', 'grades', 'score', 'performance', 'performing',
                          'how am i doing', 'academic', 'exam', 'result', 'cgpa', 'gpa',
                          'how am i', 'how well'],
@@ -147,66 +145,4 @@ def classify_intent(query: str) -> str:
     if matched_intent:
         return matched_intent
 
-    # ── Semantic AI Fallback: handles misspellings, grammar issues, & phrasing ──
-    try:
-        from groq import Groq
-        import json
-        from config import settings as _settings
-
-        if not _settings.GROQ_API_KEY:
-            return 'general'
-
-        client = Groq(api_key=_settings.GROQ_API_KEY)
-
-        prompt = f"""You are an intent classifier for a college academic assistant chatbot.
-Analyze the following user query which may contain spelling mistakes, grammatical errors, or colloquial phrasing.
-Determine the true intent and classify it into EXACTLY ONE of the intent labels below. 
-
-- attendance         → checking present/absent status or attendance percentage
-- performance        → checking grades, marks, scores, exams
-- profile            → checking personal details, ID, name
-- subjects           → checking curriculum, semester topics, courses
-- faculty            → asking about teachers, instructors, who teaches what
-- hod                → asking who the Head of Department is
-- recommendation     → asking for study advice or tips
-- certificate        → requesting bonafide / attendance / any certificate
-- leave_request      → taking leave, sick days, off duty, going home, vacation
-- compose_email      → writing / sending email to teacher or student
-- update_attendance  → faculty updating or changing a student's attendance record
-- pending_requests   → viewing list of pending leave / certificate approvals
-- approve_request    → approving or rejecting a leave or certificate request
-- send_alerts        → sending low-attendance warnings to students
-- student_info       → faculty viewing list of their students
-- create_announcement → faculty posting an announcement, notice, exam update
-- create_assignment  → faculty creating or posting an assignment
-- assignments        → viewing existing assignments (student or faculty)
-- announcements      → viewing existing announcements or events
-- help               → asking what the bot can do, features, guide
-- general            → greetings, chit-chat, unrelated, anything else
-
-Respond with ONLY a JSON object containing the key "intent".
-Example: {{"intent": "leave_request"}}
-
-User query: "{query}"
-"""
-        chat_completion = client.chat.completions.create(
-            messages=[{"role": "user", "content": prompt}],
-            model="llama-3.1-8b-instant",
-            temperature=0.0,
-            response_format={"type": "json_object"}
-        )
-        data = json.loads(chat_completion.choices[0].message.content.strip())
-        intent = data.get("intent", "general").lower()
-
-        valid_intents = {
-            'attendance', 'performance', 'profile', 'subjects', 'faculty', 'hod',
-            'recommendation', 'certificate', 'leave_request', 'compose_email',
-            'update_attendance', 'pending_requests', 'approve_request', 'send_alerts',
-            'student_info', 'create_announcement', 'create_assignment',
-            'assignments', 'announcements', 'help', 'general'
-        }
-        return intent if intent in valid_intents else 'general'
-
-    except Exception as e:
-        print(f"Groq intent classification failed: {e}")
-        return 'general'
+    return "general"

@@ -19,7 +19,7 @@ function Login() {
         setLoading(true);
 
         try {
-            const data = await login(username, password);
+            const data = await login(username.trim(), password, role);
             localStorage.setItem('access_token', data.access_token);
             localStorage.setItem('user', JSON.stringify(data.user));
 
@@ -61,7 +61,7 @@ function Login() {
                 <div className="role-selector">
                     <button
                         className={`role-btn ${role === 'student' ? 'active' : ''}`}
-                        onClick={() => setRole('student')}
+                        disabled={loading} onClick={() => { setRole('student'); setError(''); }}
                     >
                         <span className="role-icon">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></svg>
@@ -70,7 +70,7 @@ function Login() {
                     </button>
                     <button
                         className={`role-btn ${role === 'faculty' ? 'active' : ''}`}
-                        onClick={() => setRole('faculty')}
+                        disabled={loading} onClick={() => { setRole('faculty'); setError(''); }}
                     >
                         <span className="role-icon">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
@@ -123,8 +123,9 @@ function Login() {
 
                 <div className="demo-credentials">
                     <p className="demo-title">Demo Credentials:</p>
-                    <p className="demo-text">Student: <code>student1</code> / <code>password123</code></p>
-                    <p className="demo-text">Faculty: <code>faculty1</code> / <code>password123</code></p>
+                    <p className="demo-text">
+                        {role === 'student' ? 'Student' : 'Faculty'}: <code>{role === 'student' ? 'Amal' : 'Rajesh'}</code> / <code>demo</code>
+                    </p>
                 </div>
             </div>
         </div>

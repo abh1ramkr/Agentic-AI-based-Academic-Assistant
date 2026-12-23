@@ -1,16 +1,6 @@
 import { useState, useEffect } from 'react';
-import { getSessionRoster, markAttendanceSession } from '../services/api';
+import { getAssignedSubjects, getSessionRoster, markAttendanceSession } from '../services/api';
 import './AttendanceMarker.css';
-
-// Common subjects — we fetch student roster per subject
-const SUBJECTS_LIST = [
-    { code: 'AIML501', name: 'Machine Learning' },
-    { code: 'AIML502', name: 'Deep Learning' },
-    { code: 'AIML503', name: 'Data Science' },
-    { code: 'AIML504', name: 'Python Programming' },
-    { code: 'AIML401', name: 'Web Development' },
-    { code: 'AIML001', name: 'Artificial Intelligence' },
-];
 
 function AttendanceMarker({ onClose }) {
     const [selectedSubject, setSelectedSubject] = useState('');
@@ -22,22 +12,37 @@ function AttendanceMarker({ onClose }) {
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
 
-    // Load roster whenever subject changes
+    const [subjects, setSubjects] = useState(null);
+
     useEffect(() => {
-        if (!selectedSubject) { setRoster([]); return; }
-        setLoading(true);
+        let active = true;
+        getAssignedSubjects()
+            .then(rows => { if (active) setSubjects(rows); })
+            .catch(() => { if (active) setError('Could not load your assigned subjects.'); });
+        return () => { active = false; };
+    }, []);
+
+    const selectSubject = (code) => {
+        setRoster([]);
+        setAttendance({});
         setError('');
         setResult(null);
+        setLoading(Boolean(code));
+        setSelectedSubject(code);
+    };
+
+    useEffect(() => {
+        if (!selectedSubject) return;
+        let active = true;
         getSessionRoster(selectedSubject)
-            .then(data => {
-                setRoster(data.students || []);
-                // Default: everyone marked present
-                const init = {};
-                (data.students || []).forEach(s => { init[s.student_id] = true; });
-                setAttendance(init);
+            .then(({ students }) => {
+                if (!active) return;
+                setRoster(students);
+                setAttendance(Object.fromEntries(students.map(s => [s.student_id, true])));
             })
-            .catch(() => setError('Failed to load student roster.'))
-            .finally(() => setLoading(false));
+            .catch(() => { if (active) setError('Failed to load student roster.'); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
     }, [selectedSubject]);
 
     const toggle = (student_id) => {
@@ -92,10 +97,11 @@ function AttendanceMarker({ onClose }) {
                     <select
                         className="am-select"
                         value={selectedSubject}
-                        onChange={e => setSelectedSubject(e.target.value)}
+                        disabled={submitting || !subjects?.length}
+                        onChange={e => selectSubject(e.target.value)}
                     >
-                        <option value="">— Select Subject —</option>
-                        {SUBJECTS_LIST.map(s => (
+                        <option value="">{!subjects && !error ? 'Loading subjects…' : 'Select subject'}</option>
+                        {subjects?.map(s => (
                             <option key={s.code} value={s.code}>{s.code} · {s.name}</option>
                         ))}
                     </select>
@@ -125,6 +131,10 @@ function AttendanceMarker({ onClose }) {
 
                 {/* Roster */}
                 <div className="am-roster">
+                    {subjects?.length === 0 && <p className="am-loading">No subjects assigned.</p>}
+                    {selectedSubject && !loading && !error && !roster.length && (
+                        <p className="am-loading">No students enrolled in this subject.</p>
+                    )}
                     {loading && <p className="am-loading">Loading students…</p>}
                     {error && <p className="am-error">{error}</p>}
 

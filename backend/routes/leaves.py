@@ -1,3 +1,5 @@
+from services.alerts import deliver
+from services.access import departmental, decide, profile_for, reviewers
 from fastapi import APIRouter, Depends, HTTPException, Header, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -7,7 +9,6 @@ from pydantic import BaseModel
 from models.database import get_db, LeaveRequest as LeaveRequestModel, Notification, User, FacultyProfile, StudentProfile, ChatHistory
 from utils.jwt_utils import verify_token
 from utils.email_utils import send_email
-from utils.sse_manager import sse_manager
 
 router = APIRouter()
 
@@ -75,7 +76,7 @@ def submit_leave_request(
     Student submits a leave request.
     """
     # Get Student Profile
-    profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+    profile = profile_for(db, user_id, "student")
     if not profile:
         raise HTTPException(status_code=404, detail="Student profile not found")
     
@@ -88,14 +89,14 @@ def submit_leave_request(
         status="pending"
     )
     db.add(new_leave)
-    db.commit()
-    db.refresh(new_leave)
+    db.flush()
 
-    # Notify all faculty about the new leave request
+    # Notify departmental faculty about the new leave request
     student_user = db.query(User).filter(User.id == user_id).first()
     student_name = student_user.full_name if student_user else "A student"
 
-    faculty_users = db.query(User).filter(User.role == "faculty").all()
+    faculty_users = reviewers(db, profile)
+    alerts = []
     for faculty in faculty_users:
         notif = Notification(
             user_id=faculty.id,
@@ -106,39 +107,9 @@ def submit_leave_request(
             ),
             is_read=0
         )
-        db.add(notif)
-
-        # Add a chat message to the faculty's chatbot history
-        chat_msg = ChatHistory(
-            user_id=faculty.id,
-            role='assistant',
-            message=f"📢 **Leave Request Alert:**\nStudent **{student_name}** has requested a **{request.leave_type}** for **{request.date}**.\n*Reason:* {request.reason}\n\nYou can reply with *'approve {new_leave.id}'* or *'reject {new_leave.id}'*."
-        )
-        db.add(chat_msg)
-
-    db.commit()
-
-    # Broadcast to connected SSE faculty clients
-    notif_payload = {
-        "title": "📋 New Leave Request",
-        "message": f"**{student_name}** has submitted a **{request.leave_type}** request for **{request.date}**.\n\nReason: {request.reason}"
-    }
-    
-    # Needs to match the frontend ChatBox's expected fields
-    chat_payload = {
-        "id": chat_msg.id,
-        "role": "assistant",
-        "message": chat_msg.message,
-        "timestamp": datetime.utcnow().isoformat(),
-        "action": None,
-        "mailto_url": None,
-        "is_alert": True
-    }
-    
-    for faculty in faculty_users:
-        sse_manager.push(faculty.id, "new_notification", notif_payload)
-        sse_manager.push(faculty.id, "new_chat_message", chat_payload)
-
+        notif.message += f"\nReply with 'approve leave #{new_leave.id}' or 'reject leave #{new_leave.id}'."
+        alerts.append(notif)
+    deliver(db, alerts)
     return new_leave
 
 
@@ -151,10 +122,10 @@ def list_leave_requests(
     """
     List leave requests.
     - Students see only their own.
-    - Faculty see all.
+    - Faculty see departmental requests.
     """
     if role == "student":
-        profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+        profile = profile_for(db, user_id, "student")
         if not profile:
             raise HTTPException(status_code=404, detail="Student profile not found")
         leaves = db.query(LeaveRequestModel).filter(
@@ -163,8 +134,7 @@ def list_leave_requests(
         return leaves
         
     elif role == "faculty":
-        # Faculty sees all requests
-        leaves = db.query(LeaveRequestModel).order_by(
+        leaves = departmental(db, LeaveRequestModel, user_id).order_by(
             LeaveRequestModel.created_at.desc()
         ).all()
         return leaves
@@ -188,11 +158,7 @@ def update_leave_status(
     if role != "faculty":
         raise HTTPException(status_code=403, detail="Only faculty can update leave status")
     
-    leave = db.query(LeaveRequestModel).filter(LeaveRequestModel.id == leave_id).first()
-    if not leave:
-        raise HTTPException(status_code=404, detail="Leave request not found")
-        
-    leave.status = status_update.status
+    leave = decide(db, LeaveRequestModel, user_id, leave_id, status_update.status)
     leave.reviewed_by = user_id
     leave.reviewed_at = datetime.utcnow()
     
@@ -229,20 +195,8 @@ def update_leave_status(
             """
             background_tasks.add_task(send_email, user.email, subject, body)
     
-    db.commit()
+    deliver(db, [notification] if student_profile else [])
     db.refresh(leave)
-
-    # Broadcast to connected SSE student client
-    if student_profile:
-        sse_manager.push(
-            student_profile.user_id,
-            "new_notification",
-            {
-                "title": f"Leave Request {status_update.status.title()}",
-                "message": f"Your {leave.leave_type} request for {leave.date} has been {status_update.status}."
-            }
-        )
-
     return leave
 
 
@@ -256,7 +210,7 @@ def delete_leave_request(
     """
     Delete an approved or rejected leave request.
     - Students can delete their own approved/rejected requests.
-    - Faculty can delete any approved/rejected request.
+    - Faculty can delete departmental approved/rejected request.
     """
     leave = db.query(LeaveRequestModel).filter(LeaveRequestModel.id == leave_id).first()
     if not leave:
@@ -264,10 +218,10 @@ def delete_leave_request(
 
     # Authorization
     if role == "student":
-        profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+        profile = profile_for(db, user_id, "student")
         if not profile or leave.student_id != profile.student_id:
             raise HTTPException(status_code=403, detail="Not authorized to delete this leave request")
-    elif role != "faculty":
+    elif role != "faculty" or not departmental(db, LeaveRequestModel, user_id).filter_by(id=leave_id).first():
         raise HTTPException(status_code=403, detail="Unauthorized role")
 
     # Only allow deleting non-pending requests

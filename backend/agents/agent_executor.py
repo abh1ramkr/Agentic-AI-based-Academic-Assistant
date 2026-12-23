@@ -31,7 +31,7 @@ from utils.formatters import (
     format_subjects_response
 )
 
-import google.generativeai as genai
+
 
 def strip_emojis(text: str) -> str:
     """Removes all standard emojis from a string."""

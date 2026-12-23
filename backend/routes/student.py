@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
-from models.database import get_db, ExamResult, StudentProfile, Subject
+from models.database import User, get_db, ExamResult, StudentProfile, Subject
 from utils.jwt_utils import verify_token
 from typing import Optional
 
@@ -40,7 +40,7 @@ def submit_leave_request(
         
     # Send email
     success = EmailService.send_leave_request_email(
-        student_name=profile.full_name,
+        student_name=db.get(User, user_id).full_name,
         student_id=profile.student_id,
         leave_type=request.leave_type,
         reason=request.reason,

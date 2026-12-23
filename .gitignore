@@ -50,3 +50,8 @@ backend/import_error.log
 
 # Exclude nested folder duplicates
 agentic-ai-academic-assistant/
+
+backend/.ai-env/
+!backend/requirements.txt
+*.sqlite*
+*.db-*

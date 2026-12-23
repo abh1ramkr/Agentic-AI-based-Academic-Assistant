@@ -1,3 +1,4 @@
+from services.alerts import deliver
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from sqlalchemy.orm import Session
 from fastapi.responses import StreamingResponse
@@ -103,27 +104,20 @@ def mark_by_type_as_read(
 @router.post("/", response_model=NotificationOut)
 def create_notification(
     notification: NotificationCreate,
-    db: Session = Depends(get_db)
-    # In a real app, this might be restricted to admin only
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id)
 ):
     """Create a new notification (System/Admin)"""
+    from services.access import roster
+    if not roster(db, user_id).filter_by(user_id=notification.user_id).first():
+        raise HTTPException(403, "Outside assigned roster")
     new_notification = Notification(
         user_id=notification.user_id,
         title=notification.title,
         message=notification.message,
         is_read=0
     )
-    db.add(new_notification)
-    db.commit()
-    db.refresh(new_notification)
-    
-    # Broadcast to connected browser tabs
-    sse_manager.push(
-        notification.user_id, 
-        "new_notification", 
-        {"id": new_notification.id, "title": new_notification.title, "message": new_notification.message}
-    )
-    
+    deliver(db, [new_notification])
     return new_notification
 
 

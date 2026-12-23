@@ -253,12 +253,13 @@ function FacultyDashboard() {
                         <p>Your AI-powered teaching companion</p>
                     </div>
                     <ChatBox key={chatKey} onAction={handleChatAction} initialPrompts={[
-                        { label: 'Mark Attendance', query: 'Mark attendance' },
+                        { label: 'Mark Attendance', onClick: () => setShowAttendanceMarker(true) },
+                        { label: 'Create Assignment', query: 'Create a new assignment' },
+                        { label: 'New Announcement', query: 'Create an announcement' },
                         { label: 'My Students', query: 'Show my students' },
                         { label: 'Pending Requests', query: 'Show pending requests' },
                         { label: 'Low Attendance Alerts', query: 'Send low attendance alerts' },
                         { label: 'My Subjects', query: 'What subjects do I teach?' },
-                        { label: 'Create Assignment', query: 'Create a new assignment' },
                     ]} />
                 </div>
             </div>

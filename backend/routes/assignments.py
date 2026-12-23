@@ -1,3 +1,5 @@
+from services.alerts import deliver
+from services.access import attendance_roster, check_assignment, courses, profile_for
 from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -6,14 +8,14 @@ from datetime import datetime
 from pydantic import BaseModel
 import os
 import shutil
-import uuid
-import google.generativeai as genai
 import pypdf
+import uuid
+from ai.model import generate
 
-from config import settings
+
+
 from models.database import get_db, Assignment, StudentProfile, FacultyProfile, FacultySubjectMapping, Notification, User, Subject, Attendance, ChatHistory
 from utils.jwt_utils import verify_token
-from utils.sse_manager import sse_manager
 
 router = APIRouter()
 UPLOAD_DIR = "uploads/assignments"
@@ -47,7 +49,7 @@ class AssignmentResponse(BaseModel):
 # --- Routes ---
 
 @router.post("/", response_model=AssignmentResponse)
-async def create_assignment(
+def create_assignment(
     title: str = Form(...),
     description: Optional[str] = Form(None),
     subject_code: str = Form(...),
@@ -72,7 +74,7 @@ async def create_assignment(
         FacultySubjectMapping.subject_code == subject_code
     ).first()
     
-    if not owns_subject:
+    if not owns_subject or not courses(db, profile_for(db, user_id, "faculty")).filter(Subject.subject_code == owns_subject.subject_code).first():
         raise HTTPException(status_code=403, detail="You do not teach this subject")
 
     # Save uploaded file (optional)
@@ -109,61 +111,21 @@ async def create_assignment(
         deadline=deadline_dt
     )
     db.add(new_assignment)
-    db.commit()
-    db.refresh(new_assignment)
+    db.flush()
     
-    # Notify students — dual strategy: semester match + attendance enrollment
-    student_user_ids = set()
-    subject_details = db.query(Subject).filter(Subject.subject_code == subject_code).first()
-    if subject_details:
-        for s in db.query(StudentProfile).filter(StudentProfile.semester == subject_details.semester).all():
-            student_user_ids.add(s.user_id)
-    
-    enrolled = db.query(Attendance).filter(Attendance.subject_code == subject_code).all()
-    enrolled_ids = [e.student_id for e in enrolled]
-    if enrolled_ids:
-        for ep in db.query(StudentProfile).filter(StudentProfile.student_id.in_(enrolled_ids)).all():
-            student_user_ids.add(ep.user_id)
-
+    student_user_ids = {sp.user_id for sp in attendance_roster(db, user_id, subject_code)}
     deadline_str = deadline_dt.strftime('%b %d, %Y') if deadline_dt else "No deadline set"
     notif_msg = f"A new assignment **{title}** has been posted for {subject_code}.\nDeadline: {deadline_str}\nCheck the Assignments window for details."
-    chat_msg_text = f"New assignment posted for **{subject_code}**: **{title}**.\nDeadline: {deadline_str}. See the **Assignments** window for details and to download the question file."
     
+    alerts = []
     for su_id in student_user_ids:
-        db.add(Notification(
+        alerts.append(Notification(
             user_id=su_id,
             title=f"New Assignment: {subject_code}",
             message=notif_msg,
             is_read=0
         ))
-        db.add(ChatHistory(
-            user_id=su_id,
-            role="assistant",
-            message=chat_msg_text
-        ))
-        
-    db.commit()
-
-    # Broadcast to connected SSE clients (notification bell + chat window)
-    for su_id in student_user_ids:
-        sse_manager.push(
-            su_id,
-            "new_notification",
-            {"title": f"New Assignment: {subject_code}", "message": notif_msg}
-        )
-        # Also push to chat window for live update
-        sse_manager.push(
-            su_id,
-            "new_chat_message",
-            {
-                "id": None,
-                "role": "assistant",
-                "message": chat_msg_text,
-                "timestamp": None,
-                "is_alert": True,
-            }
-        )
-        
+    deliver(db, alerts)
     return new_assignment
 
 
@@ -196,9 +158,9 @@ def get_student_assignments(
     if not student:
         raise HTTPException(status_code=404, detail="Student profile not found")
         
-    # Get subjects in student's semester
+    # Enrolled subjects in the current semester
     from models.database import Subject
-    subjects = db.query(Subject).filter(Subject.semester == student.semester).all()
+    subjects = courses(db, student).all()
     subject_codes = [s.subject_code for s in subjects]
     
     assignments = db.query(Assignment).filter(
@@ -218,39 +180,28 @@ def get_assignment_details(
     if not assignment:
         raise HTTPException(status_code=404, detail="Assignment not found")
         
+    check_assignment(db, current_user, assignment)
     description = assignment.description or ""
     is_ai_generated = False
     
     if len(description.strip()) < 15:
         try:
-            # Extract PDF text if a file is attached
-            pdf_context = ""
+            context = assignment.title
             if assignment.file_path and assignment.file_path.lower().endswith(".pdf"):
-                filepath = os.path.join(UPLOAD_DIR, assignment.file_path)
-                if os.path.exists(filepath):
-                    try:
-                        with open(filepath, "rb") as f:
-                            reader = pypdf.PdfReader(f)
-                            text = []
-                            # Read up to 3 pages for context
-                            for i in range(min(3, len(reader.pages))):
-                                text.append(reader.pages[i].extract_text())
-                            if text:
-                                pdf_context = f"\n\nHere is some extracted text from the attached assignment file for context:\n{' '.join(text)[:3000]}\n"
-                    except Exception as e:
-                        print(f"Error reading PDF: {str(e)}")
-
-            genai.configure(api_key=settings.GEMINI_API_KEY)
-            model = genai.GenerativeModel('gemini-2.0-flash')
-            prompt = f"Write a professional, concise 2-to-3 line academic assignment description for a {assignment.subject_code} course. The assignment title is '{assignment.title}'. The description should briefly outline the main task and expected outcome. Do not use bulky formatting.{pdf_context}"
-            
-            response = model.generate_content(prompt)
-            if response.text:
-                description = response.text
+                try:
+                    with open(os.path.join(UPLOAD_DIR, assignment.file_path), "rb") as stream:
+                        pages = pypdf.PdfReader(stream).pages
+                        context += "\n" + " ".join(page.extract_text() or "" for page in pages[:3])[:2500]
+                except (OSError, ValueError, pypdf.errors.PdfReadError):
+                    pass
+            generated = generate("Draft a short academic assignment description for this title.",
+                                 context)
+            if generated:
+                description = generated
                 is_ai_generated = True
-        except Exception as e:
-            description = f"AI generation failed: {str(e)}"
-            
+        except ValueError:
+            pass
+
     return {
         "id": assignment.id,
         "description": description,
@@ -268,9 +219,9 @@ def download_assignment(
     if not assignment:
         raise HTTPException(status_code=404, detail="Assignment not found")
         
-    # Validation skipped here for brevity: ideally we check if the user is 
-    # faculty that made it or student that has it. But JWT header proves they are logged in.
-    
+    check_assignment(db, current_user, assignment)
+    if not assignment.file_path:
+        raise HTTPException(404, "No attachment")
     filepath = os.path.join(UPLOAD_DIR, assignment.file_path)
     if not os.path.exists(filepath):
         raise HTTPException(status_code=404, detail="File missing on disk")

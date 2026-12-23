@@ -1,3 +1,4 @@
+import AssignedSubjectSelect from '../components/AssignedSubjectSelect';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getStudentAnnouncements, getFacultyAnnouncements, createAnnouncement, deleteAnnouncement, markNotificationsByType } from '../services/api';
@@ -123,10 +124,8 @@ function AnnouncementsPage() {
                     <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
                         <h2 style={{ marginBottom: '16px', color: 'var(--text-primary)' }}>Create Announcement</h2>
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            <div className="form-group">
-                                <label style={{ color: 'var(--text-secondary)' }}>Subject Code</label>
-                                <input type="text" required value={formData.subject_code} onChange={e => setFormData({...formData, subject_code: e.target.value})} className="chat-input" placeholder="e.g. AIML502" />
-                            </div>
+                            <AssignedSubjectSelect value={formData.subject_code} disabled={submitting}
+                                onChange={subject_code => setFormData(prev => ({ ...prev, subject_code }))} />
                             <div className="form-group">
                                 <label style={{ color: 'var(--text-secondary)' }}>Announcement / Message</label>
                                 <textarea required value={formData.message} onChange={e => setFormData({...formData, message: e.target.value})} className="chat-input" placeholder="Surprise Test on module 3..." rows={3} />
@@ -135,7 +134,7 @@ function AnnouncementsPage() {
                                 <label style={{ color: 'var(--text-secondary)' }}>Event Date (Optional)</label>
                                 <input type="date" value={formData.event_date} onChange={e => setFormData({...formData, event_date: e.target.value})} className="chat-input" />
                             </div>
-                            <p style={{ fontSize: '13px', color: 'var(--accent-color)' }}>Note: If an event date is added, students will receive an automated notification 1 day and 2 hours prior to the event.</p>
+                            <p style={{ fontSize: '13px', color: 'var(--accent-color)' }}>Note: If an event date is added, students will receive an automated notification 3 days and 1 day before the event.</p>
                             <button className="primary-btn" type="submit" disabled={submitting} style={{ alignSelf: 'flex-start' }}>
                                 {submitting ? 'Sending...' : 'Publish Announcement'}
                             </button>

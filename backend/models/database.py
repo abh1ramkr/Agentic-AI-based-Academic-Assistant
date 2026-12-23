@@ -1,5 +1,5 @@
 from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, ForeignKey
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 from datetime import datetime
 
@@ -164,6 +164,17 @@ class Announcement(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 # Create all tables
+class AIOperation(Base):
+    """A receipt committed alongside the confirmed academic mutation."""
+    __tablename__ = "ai_operations"
+    operation_id = Column(String, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    workflow_type = Column(String, nullable=False)
+    payload_hash = Column(String, nullable=False)
+    result_reference = Column(String, nullable=False)
+    completed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 def init_db():
     Base.metadata.create_all(bind=engine)
 

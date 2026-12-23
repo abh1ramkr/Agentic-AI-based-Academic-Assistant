@@ -1,3 +1,5 @@
+from services.alerts import deliver
+from services.access import attendance_roster, check_assignment, courses, profile_for
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -6,7 +8,6 @@ from pydantic import BaseModel
 
 from models.database import get_db, Announcement, StudentProfile, FacultyProfile, FacultySubjectMapping, Notification, User, Subject
 from utils.jwt_utils import verify_token
-from utils.sse_manager import sse_manager
 
 router = APIRouter()
 
@@ -36,7 +37,7 @@ class AnnouncementResponse(BaseModel):
         from_attributes = True
 
 @router.post("/", response_model=AnnouncementResponse)
-async def create_announcement(
+def create_announcement(
     request: AnnouncementCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user_payload)
@@ -56,7 +57,7 @@ async def create_announcement(
         FacultySubjectMapping.subject_code == request.subject_code
     ).first()
     
-    if not owns_subject:
+    if not owns_subject or not courses(db, profile_for(db, user_id, "faculty")).filter(Subject.subject_code == owns_subject.subject_code).first():
         raise HTTPException(status_code=403, detail="You do not teach this subject")
         
     event_dt = None
@@ -73,65 +74,22 @@ async def create_announcement(
         event_date=event_dt
     )
     db.add(new_announcement)
-    db.commit()
-    db.refresh(new_announcement)
+    db.flush()
 
-    # Notify students — dual strategy
-    from models.database import Attendance, ChatHistory
-    student_user_ids = set()
-    
-    subject_details = db.query(Subject).filter(Subject.subject_code == request.subject_code).first()
-    if subject_details:
-        semester_students = db.query(StudentProfile).filter(StudentProfile.semester == subject_details.semester).all()
-        for s in semester_students:
-            student_user_ids.add((s.user_id, s.student_id))
-    
-    # Also find students enrolled in the subject via attendance records
-    enrolled = db.query(Attendance).filter(Attendance.subject_code == request.subject_code).all()
-    enrolled_ids = [e.student_id for e in enrolled]
-    if enrolled_ids:
-        enrolled_profiles = db.query(StudentProfile).filter(StudentProfile.student_id.in_(enrolled_ids)).all()
-        for ep in enrolled_profiles:
-            student_user_ids.add((ep.user_id, ep.student_id))
-    
+    student_user_ids = {(sp.user_id, sp.student_id) for sp in attendance_roster(db, user_id, request.subject_code)}
+    alerts = []
     for (su_id, _) in student_user_ids:
         msg = f"**New Announcement ({request.subject_code}):** {request.message}"
         if event_dt:
             msg += f"\nScheduled for: {event_dt.strftime('%b %d, %Y')}"
         
-        db.add(Notification(
+        alerts.append(Notification(
             user_id=su_id,
             title=f"Announcement: {request.subject_code}",
             message=msg,
             is_read=0
         ))
-        db.add(ChatHistory(
-            user_id=su_id,
-            role="assistant",
-            message=msg
-        ))
-        
-    db.commit()
-
-    # Broadcast to connected SSE clients
-    for (su_id, _) in student_user_ids:
-        sse_manager.push(
-            su_id,
-            "new_notification",
-            {"title": f"Announcement: {request.subject_code}", "message": request.message}
-        )
-        sse_manager.push(
-            su_id,
-            "new_chat_message",
-            {
-                "id": None,
-                "role": "assistant",
-                "message": f"**New Announcement ({request.subject_code}):** {request.message}" + (f"\nScheduled for: {event_dt.strftime('%b %d, %Y')}" if event_dt else ""),
-                "timestamp": None,
-                "is_alert": True,
-            }
-        )
-
+    deliver(db, alerts)
     return new_announcement
 
 @router.get("/faculty", response_model=List[AnnouncementResponse])
@@ -157,7 +115,7 @@ def get_student_announcements(
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
         
-    subjects = db.query(Subject).filter(Subject.semester == student.semester).all()
+    subjects = courses(db, student).all()
     subject_codes = [s.subject_code for s in subjects]
     
     announcements = db.query(Announcement).filter(

@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { sendChatMessage, getAlertMessages, markNotificationAsRead, getChatHistory, deleteChatMessages, API_BASE_URL } from '../services/api';
+import { downloadCertificate, sendChatMessage, getAlertMessages, markNotificationAsRead, getChatHistory, deleteChatMessages, API_BASE_URL } from '../services/api';
 import VoiceInput from './VoiceInput';
 import './ChatBox.css';
 
 // Lightweight markdown → HTML converter (no extra packages needed)
 function parseMarkdown(text) {
     return text
+        .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
         // **bold**
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         // *italic*
@@ -35,6 +36,30 @@ function getDateLabel(date) {
             day: 'numeric'
         });
     }
+}
+
+function CertificateDownload({ action }) {
+    const [status, setStatus] = useState('');
+    const match = /^download_certificate:([0-9]+)$/.exec(action || '');
+    if (!match) return null;
+
+    async function download(event) {
+        event.stopPropagation();
+        setStatus('loading');
+        try {
+            await downloadCertificate(match[1]);
+            setStatus('');
+        } catch {
+            setStatus('error');
+        }
+    }
+
+    return <>
+        <button type="button" className="mailto-send-btn" disabled={status === 'loading'} onClick={download}>
+            {status === 'loading' ? 'Downloading…' : 'Download certificate PDF'}
+        </button>
+        {status === 'error' && <p role="alert">Download unavailable. Check your Certificates page.</p>}
+    </>;
 }
 
 function ChatBox({ onAction, initialPrompts }) {
@@ -120,42 +145,6 @@ function ChatBox({ onAction, initialPrompts }) {
             }
         };
         loadHistoryAndAlerts();
-    }, []);
-
-    // SSE: listen for real-time chat messages pushed by the backend
-    // (e.g. when a student submits a leave/cert request the faculty gets a live alert in chat)
-    useEffect(() => {
-        const token = localStorage.getItem('access_token');
-        if (!token) return;
-
-        const eventSource = new EventSource(`${API_BASE_URL}/notifications/stream?token=${token}`);
-
-        eventSource.addEventListener('new_chat_message', (event) => {
-            try {
-                const msg = JSON.parse(event.data);
-                setMessages(prev => {
-                    // Avoid duplicates (in case history load already included it)
-                    if (prev.some(m => m.id === msg.id)) return prev;
-                    return [...prev, {
-                        id: msg.id,
-                        type: 'bot',
-                        text: msg.message,
-                        timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
-                        isAlert: msg.is_alert || true,
-                    }];
-                });
-            } catch (err) {
-                console.error('Failed to parse SSE chat message:', err);
-            }
-        });
-
-        eventSource.onerror = () => {
-            // EventSource auto-reconnects — nothing to do here
-        };
-
-        return () => {
-            eventSource.close();
-        };
     }, []);
 
     const toggleMessageSelection = (id) => {
@@ -360,7 +349,7 @@ function ChatBox({ onAction, initialPrompts }) {
                     <button
                         key={index}
                         className="quick-action-btn"
-                        onClick={() => handleQuickAction(action.query)}
+                        onClick={action.onClick ?? (() => handleQuickAction(action.query))}
                     >
                         {action.label}
                     </button>
@@ -421,6 +410,7 @@ function ChatBox({ onAction, initialPrompts }) {
                                         {message.type === 'bot' ? (
                                             <>
                                                 <p dangerouslySetInnerHTML={{ __html: parseMarkdown(message.text) }} />
+                                                <CertificateDownload action={message.action} />
                                                 {message.mailtoUrl && (
                                                     <a href={message.mailtoUrl} className="mailto-send-btn" title="Opens your default mail app with the email pre-filled">
                                                         Open Mail App

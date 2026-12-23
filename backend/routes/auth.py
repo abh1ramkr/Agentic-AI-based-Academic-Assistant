@@ -1,3 +1,4 @@
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -10,6 +11,7 @@ router = APIRouter()
 class LoginRequest(BaseModel):
     username: str
     password: str
+    role: Literal["student", "faculty"] | None = None
 
 class LoginResponse(BaseModel):
     access_token: str
@@ -25,8 +27,8 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
     # Authenticate user
     user = authenticate_user(db, request.username, request.password)
     
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid username or password")
+    if not user or (request.role is not None and request.role != user.role):
+        raise HTTPException(status_code=401, detail="Check the selected role, username and password.")
     
     # Get profile information
     profile_id = None

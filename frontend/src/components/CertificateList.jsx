@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { deleteCertificate } from '../services/api';
+import { deleteCertificate, downloadCertificate } from '../services/api';
 import ConfirmModal from './ConfirmModal';
 import './CertificateList.css';
 
@@ -77,24 +77,7 @@ const CertificateList = () => {
     const handleDownload = async (certId) => {
         try {
             setMessage({ type: 'info', text: 'Generating certificate PDF...' });
-            const response = await fetch(`http://localhost:8000/certificates/${certId}/download`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-
-            if (!response.ok) {
-                const errData = await response.json().catch(() => ({}));
-                throw new Error(errData.detail || `HTTP error: ${response.status}`);
-            }
-
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Certificate_${certId}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            window.URL.revokeObjectURL(url);
+            await downloadCertificate(certId);
             showMessage('success', 'Certificate downloaded successfully!');
         } catch (error) {
             console.error('Download failed:', error);

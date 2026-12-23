@@ -1,146 +1,97 @@
 # Agentic AI-Based Academic Assistant for Faculty and Students
 
-> **An Agentic AI-Based Multi-Agent Operations & Performance Analytics Platform.**
+React and Vite provide student and faculty dashboards, voice input, chat, forms and notifications. FastAPI serves the existing REST and SSE endpoints. SQLAlchemy stores academic records in SQLite. APScheduler handles reminders.
 
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Python](https://img.shields.io/badge/Python_3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Llama 3.1](https://img.shields.io/badge/Llama_3.1_8B_(Groq)-8E24AA?style=for-the-badge&logo=meta&logoColor=white)
-![Agentic AI](https://img.shields.io/badge/Agentic_AI-ReAct_Framework-673AB7?style=for-the-badge)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![License](https://img.shields.io/badge/License-Proprietary-D32F2F?style=for-the-badge)
+[Full testing guide](TESTING.md) · [Graph](backend/ai/graph.py) · [Tools](backend/ai/tools.py) · [Approval workflows](backend/ai/workflows.py)
 
----
+## Permanent local roster
 
-## Executive Overview
+Databases, checkpoints and local environment settings are excluded from Git. For a fresh checkout, use the disposable roster in [the testing guide](TESTING.md), or configure DATABASE_URL and AI_CHECKPOINT_PATH in backend/.env for your own storage. The [account list](TESTING.md) contains the 12 student and two faculty logins. Use the matching portal. Shared demo passwords are for local demonstration only. The login UI sends the selected role to FastAPI. Legacy login callers may omit it, and permission checks always use the stored role.
 
-The **Agentic AI-Based Academic Assistant for Faculty and Students** is an intelligent, full-stack platform designed to modernize academic operations, administrative workflows, and performance tracking for higher education institutions. 
+## Run locally
 
-Built on an **agentic conversational framework**, the system replaces static portals with an action-oriented virtual assistant following the **Reason-Act-Observe (ReAct)** execution pattern, allowing students and faculty to perform database-grounded actions through natural language.
+Use the top-level checkout, Python 3.12 and a Node version supported by the installed Vite. Run these PowerShell commands from the repository root.
 
----
+~~~powershell
+Set-Location backend
+py -3.12 -m venv .ai-env
+.\.ai-env\Scripts\python.exe -m pip install -r requirements.txt
+.\.ai-env\Scripts\python.exe -m pip check
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+~~~
 
-## Key Agentic Capabilities
+Keep existing settings. Set a private random SECRET_KEY in backend/.env before starting. Generate one locally with Python's secrets.token_urlsafe(48). Changing it invalidates existing tokens. Set GEMINI_API_KEY and GEMINI_MODEL to an enabled Google Gemini key and model supporting structured output. Without both, rules and local academic reports still work. General answers and semantic routing need Gemini.
 
-- **Agentic Intent Resolution**: Interprets natural language queries using a three-layer classification pipeline combining keyword heuristics, fuzzy string matching, and LLM-based fallback.
-- **Agentic Multi-Turn Conversational Workflows**: Maintains per-user conversational states to guide multi-step workflows such as bulk attendance marking, leave requests, duty leave (OD), and certificate approvals.
-- **Autonomous Task Execution**: Autonomously performs academic operations including attendance percentage calculation, threshold analysis, grade analytics, and personalized study recommendations.
-- **Automated Alerts & Document Generation**: Dispatches automated low-attendance warning alerts, triggers real-time notifications, and creates downloadable PDF certificates upon approval.
-- **Multi-Role Portal Access & Security**: Enforces role-based access for Students, Faculty Members, Department Heads (HODs), and Administrators using JWT-based stateless authentication and bcrypt password hashing.
+Stop the app and back up the academic database before first start. Launch from backend so DATABASE_URL defaults to sqlite:///./academic_assistant.db. Startup creates missing tables including ai_operations. Existing tables are retained. No seed or migration script is required for an existing account database. For a new installation use the isolated demo in TESTING.md.
 
----
+~~~powershell
+.\.ai-env\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
+~~~
 
-## Agentic AI System Architecture
+In another terminal from the root run the following.
 
-The system is powered by an **Agentic AI Orchestration Framework** consisting of four primary specialized agents:
+~~~powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+~~~
 
-```mermaid
-graph TD
-    UserClient[Presentation Layer: Student / Faculty Interface] -->|Natural Language Request| Gateway[FastAPI Backend Gateway]
-    
-    subgraph Agentic AI Orchestration Layer
-        Gateway -->|Raw Prompt| IntentAgent[1. Intent Classifier Agent]
-        IntentAgent -->|Classified Intent & Parameters| ServiceAgent[2. Service Execution Agent]
-        
-        ServiceAgent -->|Queries / Updates| Database[(Data Layer: SQLite Database)]
-        ServiceAgent -->|Raw Execution Result & DB Context| ResponseAgent[3. Response Generation Agent]
-        
-        ServiceAgent -->|Triggers Warnings & Alerts| NotifAgent[4. Notification Agent]
-    end
+Open the local Vite URL. The frontend uses localhost port 8000. API docs are at http://localhost:8000/docs. Keep a single backend worker for in-process SSE, locks and scheduling.
 
-    ResponseAgent -->|Grounded Natural Language Response| UserClient
-    NotifAgent -->|In-App & Email Alerts| UserClient
-```
+## Execution
 
----
+Previously the chat route and executor both classified input using keywords and a Groq Llama 3.1 fallback. The executor combined Groq calls, conditional logic and process-local dictionaries. The HTTP application now uses one role-aware LangGraph StateGraph. The old executor remains for shared helpers and historical scripts. Those scripts are outside the supported HTTP path and may need legacy packages.
 
-## Core Agentic AI Agents
+~~~mermaid
+flowchart TD
+  Chat[JWT and profile lookup] --> Route[Rules and structured Gemini read selection]
+  Route --> Read[Authorized LangChain read tools]
+  Read --> Format[Local reports or general Gemini response]
+  Route --> Gather[Collect fields]
+  Gather -->|missing| Ask[Ask and checkpoint]
+  Ask -->|next turn| Gather
+  Gather --> Preview[Interrupt for review]
+  Preview -->|cancel| End[Clear workflow]
+  Preview -->|confirm| Verify[Check scope, expiry and current proposal]
+  Verify --> Apply[Reserve receipt and apply shared operation]
+  Apply --> History[ChatHistory and existing response envelope]
+  Format --> History
+~~~
 
-| Core Agent | Primary Responsibility | Agentic Functional Description |
-| :--- | :--- | :--- |
-| **1. Intent Classifier Agent** | Natural Language Understanding | Classifies raw user queries into predefined intent categories using a hybrid agentic mechanism of keyword matching, fuzzy logic, and LLM fallback. |
-| **2. Service Execution Agent** | Autonomous Task Dispatch | Determines which academic service domain is required (Attendance, Grades, Leave, Certificate, Assignments, Faculty Directory) and executes database operations. |
-| **3. Response Generation Agent** | Database-Grounded Synthesis | Synthesizes execution results into context-aware, database-grounded natural language responses using Llama 3.1 8B Instant via Groq. |
-| **4. Notification Agent** | Proactive Alert Dispatch | Manages real-time in-app notifications, automated low-attendance warnings, and email alerts for academic deadlines and events. |
+LangChain uses ChatGoogleGenerativeAI, a reusable chat prompt and a Pydantic selection schema for up to three permitted read tools. Request-scoped tools accept no model-supplied identity or database arguments. A validated chat reply preserves message IDs, mailto links, certificate forms and assignment drafts. Sensitive transitions use deterministic parsers. Only an exact confirm resumes the saved preview. Student submission and faculty decision are separate approvals.
 
----
+| Account | Available operations |
+|---|---|
+| Both | Help, profile, subjects, attendance, performance, assignments, announcements, notifications, mark all read, request lists, email drafts |
+| Student | Personal results, attendance forecasts, study recommendations, faculty directory, HOD, leave and certificate applications |
+| Faculty | Assigned roster and marks, low attendance, session marking, individual corrections, departmental decisions, alert checks, assignment drafts, announcements |
 
-## Technology Stack
+Example student turns are “Attendance for AIML501” and “What about my marks in that subject?”. Faculty can ask “Show pending requests”, then “Approve the first one”, then “confirm”. Use cancel to abandon a workflow. Class times require a future timetable source.
 
-| Category | Component / Library |
-| :--- | :--- |
-| **Frontend Framework** | React 18, Vite, React Router v6 |
-| **UI Component Styling** | Vanilla CSS, Design Tokens, Glassmorphism Aesthetics |
-| **Backend Framework** | FastAPI, Uvicorn (ASGI Web Server) |
-| **Programming Language** | Python 3.10+ |
-| **Agentic AI & LLM** | Llama 3.1 8B Instant (Groq SDK), Custom ReAct Execution Engine |
-| **Database & ORM** | SQLite, SQLAlchemy ORM |
-| **Task Scheduling** | Advanced Python Scheduler (APScheduler) |
-| **Security & Auth** | PyJWT, bcrypt (Password Hashing) |
+## Memory, configuration and security
 
----
+ChatHistory remains account-wide. A JWT login ID separates active workflows, selected subjects, pending lists and bounded general conversation across logins. Tabs sharing a token share a thread. Clearing or deleting messages invalidates that account's workflow threads. Keep AI_CHECKPOINT_PATH (default workflows.sqlite) separate from the academic DB. Protect both files, including backups and journal files. Use separate paths and signing secrets per deployment. Checkpoints can contain request text and historical snapshots. There is no automatic retention job.
 
-## Repository Structure
+AI_HISTORY_LIMIT defaults to 10 general conversation entries. AI_CONFIRM_SECONDS defaults to 900. AI_REQUEST_TIMEOUT_SECONDS and AI_MAX_RETRIES default to 30 and 2. Optional mail settings are listed in backend/.env.example. Leave tracing disabled. Never commit keys. Avoid logging SSE query strings containing tokens. Model inputs can include free text, email topics and assignment title or PDF excerpts. Redaction is partial. Only enable external processing for approved data.
 
-```text
-agentic-ai-academic-assistant/
-├── backend/
-│   ├── agents/
-│   │   ├── agent_executor.py       # Agentic routing & execution engine
-│   │   ├── intent_classifier.py    # Intent classification module
-│   │   └── reminder_agent.py       # Asynchronous background scheduler
-│   ├── models/
-│   │   └── database.py             # SQLAlchemy ORM models & schema
-│   ├── routes/
-│   │   ├── auth.py                 # Authentication API
-│   │   ├── student.py              # Student dashboard API
-│   │   ├── faculty.py              # Faculty dashboard API
-│   │   ├── chat.py                 # Agentic conversation API
-│   │   ├── certificates.py         # Certificate workflow API
-│   │   ├── leaves.py               # Leave request API
-│   │   ├── assignments.py          # Assignment management API
-│   │   └── announcements.py        # Announcement management API
-│   ├── services/                   # Business logic layer
-│   ├── utils/                      # Helper utilities (JWT, PDF, email)
-│   ├── main.py                     # FastAPI application setup
-│   └── seed_db.py                  # Database seeding script
-└── frontend/
-    ├── src/
-    │   ├── components/             # Reusable UI components
-    │   ├── pages/                  # Page views (Dashboard, Chat, Portals)
-    │   ├── services/               # API service client
-    │   └── App.jsx                 # Main application root
-    └── package.json
-```
+Faculty rosters use subject assignment plus matching department and semester. Leave and certificate decisions require matching departments. Existing historical messages and notifications are retained. Review old records before deployment. Existing plaintext password verification requires a separate hashing migration before production.
 
----
+A unique receipt protects replay of a confirmed graph operation. Independent submissions, direct dashboard retries and external email delivery lack exactly-once guarantees. Attendance remains aggregate. The graph does not create a dated attendance ledger. Check the dashboard after uncertain delivery. Mark Attendance, Create Assignment and New Announcement load faculty assignments from /faculty/subjects and use the student’s attendance row for that subject as the enrollment link. Unassigned subjects are denied. Future work includes secure SSE transport, a delivery outbox and checkpoint retention.
 
-## Installation & Setup
+In faculty chat, type “Mark attendance” and reply with a subject number or name, a date, and who attended. No subject code is required. Assignment and announcement notifications, chat alerts and reminders use subject enrollment.
 
-### Prerequisites
-- Python 3.10 or higher
-- Node.js 18 or higher
+## Publish from faculty chat
 
-### 1. Backend Service Configuration
-```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate      # On Windows
-pip install -r requirements.txt
-python seed_db.py          # Initialize database tables & seed initial data
-uvicorn main:app --reload  # Server starts at http://localhost:8000
-```
+Choose **Create Assignment** or **New Announcement**. Select a listed subject by number or name. Assignment prompts ask for a title, instructions and deadline. Announcement prompts ask for a message and event date. Type **skip** for optional instructions or dates. Dates accept today, tomorrow or YYYY-MM-DD. Check the preview and enrolled student count, then reply **confirm** to publish or **cancel** to discard. If the roster changes before confirmation, start again. Use the Assignments form for file uploads.
 
-### 2. Frontend Application Setup
-```bash
-cd frontend
-npm install
-npm run dev                # Application runs at http://localhost:5173
-```
+For a local browser test on disposable data, set $env:SKIP_LIVE_AI='1' before running browser_demo.py to skip the live provider question. The regression tests both quick actions, a mid-draft reload and student access after confirmation.
 
----
+## Validation
+
+From backend run .\.ai-env\Scripts\python.exe -m pytest tests -q. See [TESTING.md](TESTING.md) for the full matrix, isolated demo, restart and live provider procedures.
 
 ## Copyright & Proprietary Notice
+
 
 > **NOTICE**
 > This repository is published strictly as a **Public Portfolio Showcase**.

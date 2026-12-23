@@ -2,9 +2,36 @@
 
 **AcadAssist brings academic records, conversations and approvals into one application.** Students can check their progress and submit requests. Faculty can record attendance, publish coursework and review applications. Both roles can move between chat and dashboard forms without losing track of the underlying academic records.
 
-[Explore the interactive demo](https://kerala-campus-compass.lovable.app) · [Technical guide](docs/technical-guide.md) · [Testing guide](TESTING.md)
+[Download the walkthrough (MP4, 54 seconds, 0.95 MB)](https://github.com/abh1ramkr/Agentic-AI-based-Academic-Assistant/raw/refs/heads/main/docs/media/acadassist.mp4) · [Technical guide](docs/technical-guide.md) · [Testing guide](TESTING.md)
 
-> The public demo uses fictional records and a simulated assistant in the visitor’s browser. The application in this repository runs a React frontend, a FastAPI backend and a LangGraph workflow with optional Gemini integration. The two environments do not share a database.
+## See AcadAssist in action
+
+Amal checks his attendance, asks a follow-up question about marks and requests a bonafide certificate. Rajesh reviews the request, confirms approval and opens the attendance roster for his class. Back in Amal’s chat, the approval message includes a button to download the certificate as a PDF.
+
+![Approved certificate with a PDF download button in Amal’s student chat](docs/media/certificate.png)
+
+The silent [screen recording](docs/media/acadassist.mp4) and screenshots show the React app connected to FastAPI with fictional accounts in a temporary SQLite database.
+
+<details>
+<summary>View the login screen, both dashboards and attendance form</summary>
+
+### Sign in as a student or faculty member
+
+![Login screen with the student role selected](docs/media/login.png)
+
+### Student dashboard
+
+![Student chat and academic shortcuts](docs/media/student-dashboard.png)
+
+### Faculty dashboard
+
+![Faculty chat and request management shortcuts](docs/media/faculty-dashboard.png)
+
+### Mark attendance
+
+![Attendance form with the enrolled students for AIML501](docs/media/attendance.png)
+
+</details>
 
 ## The problem AcadAssist addresses
 

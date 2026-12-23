@@ -10,7 +10,7 @@ Select Student and try Rajesh, then select Faculty and try Amal. Neither should 
 
 ## 1. Automated verification
 
-From the repository root, prepare the isolated Python 3.12 environment described in README.md. For an existing .ai-env skip creation.
+From the repository root, prepare the isolated Python 3.12 environment described in the [technical guide](docs/technical-guide.md#run-locally). For an existing .ai-env skip creation.
 
 ~~~powershell
 Set-Location backend

@@ -1,103 +1,131 @@
-# Agentic AI-Based Academic Assistant for Faculty and Students
+# AcadAssist — Agentic AI-Based Academic Assistant for Faculty and Students
 
-React and Vite provide student and faculty dashboards, voice input, chat, forms and notifications. FastAPI serves the existing REST and SSE endpoints. SQLAlchemy stores academic records in SQLite. APScheduler handles reminders.
+**AcadAssist brings academic records, conversations and approvals into one application.** Students can check their progress and submit requests. Faculty can record attendance, publish coursework and review applications. Both roles can move between chat and dashboard forms without losing track of the underlying academic records.
 
-[Full testing guide](TESTING.md) · [Graph](backend/ai/graph.py) · [Tools](backend/ai/tools.py) · [Approval workflows](backend/ai/workflows.py)
+[Explore the interactive demo](https://kerala-campus-compass.lovable.app) · [Technical guide](docs/technical-guide.md) · [Testing guide](TESTING.md)
 
-## Permanent local roster
+> The public demo uses fictional records and a simulated assistant in the visitor’s browser. The application in this repository runs a React frontend, a FastAPI backend and a LangGraph workflow with optional Gemini integration. The two environments do not share a database.
 
-Databases, checkpoints and local environment settings are excluded from Git. For a fresh checkout, use the disposable roster in [the testing guide](TESTING.md), or configure DATABASE_URL and AI_CHECKPOINT_PATH in backend/.env for your own storage. The [account list](TESTING.md) contains the 12 student and two faculty logins. Use the matching portal. Shared demo passwords are for local demonstration only. The login UI sends the selected role to FastAPI. Legacy login callers may omit it, and permission checks always use the stored role.
+## The problem AcadAssist addresses
 
-## Run locally
+A student who sees **70% attendance** still needs to know how many classes to attend to reach the required percentage. A faculty member who receives a leave request needs to identify the student, check the pending application, record a decision and tell the student what happened.
 
-Use the top-level checkout, Python 3.12 and a Node version supported by the installed Vite. Run these PowerShell commands from the repository root.
+AcadAssist connects those steps. It calculates attendance from class counts, remembers the subject during follow-up questions and guides users through decisions that change academic records. A student can start a request in chat, a faculty member can review it on the dashboard, and the student can receive the result in the same conversation.
 
-~~~powershell
-Set-Location backend
-py -3.12 -m venv .ai-env
-.\.ai-env\Scripts\python.exe -m pip install -r requirements.txt
-.\.ai-env\Scripts\python.exe -m pip check
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-~~~
+## What students and faculty can do
 
-Keep existing settings. Set a private random SECRET_KEY in backend/.env before starting. Generate one locally with Python's secrets.token_urlsafe(48). Changing it invalidates existing tokens. Set GEMINI_API_KEY and GEMINI_MODEL to an enabled Google Gemini key and model supporting structured output. Without both, rules and local academic reports still work. General answers and semantic routing need Gemini.
+| Academic task | Student portal | Faculty portal |
+|---|---|---|
+| Attendance | Check subject percentages, classes attended and classes needed to reach 75% | Load an assigned roster, mark a session, correct counts and identify students below 75% |
+| Academic performance | Review marks, grades and subject-specific study suggestions | Review examination results for students in assigned classes |
+| Assignments | Read instructions, check deadlines and download attachments | Publish through guided chat or attach files using the assignment form |
+| Announcements | Receive course updates and event reminders | Choose an assigned subject and publish to enrolled students |
+| Leave applications | Submit a date and reason, then track the decision | Review pending departmental requests and approve or reject them |
+| Certificates | Request a certificate and download the approved PDF directly from chat | Review applications and manage approval, rejection and issuance |
+| Communication | Receive decisions in chat and the notification bell | Receive student requests, prepare email drafts and trigger attendance alerts |
 
-Stop the app and back up the academic database before first start. Launch from backend so DATABASE_URL defaults to sqlite:///./academic_assistant.db. Startup creates missing tables including ai_operations. Existing tables are retained. No seed or migration script is required for an existing account database. For a new installation use the isolated demo in TESTING.md.
+Both portals support typed questions, quick actions, chat history, light and dark themes, and voice input in supported browsers.
 
-~~~powershell
-.\.ai-env\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --no-access-log
-~~~
+## A student conversation
 
-In another terminal from the root run the following.
+The following example uses the sample records for Amal Nair. Responses are shortened for clarity.
 
-~~~powershell
-Set-Location frontend
-npm.cmd ci
-npm.cmd run dev
-~~~
+> **Amal** — What is my attendance in Machine Learning?
+>
+> **AcadAssist** — You attended 7 of 10 classes. Your attendance is 70%. Attend the next two classes to reach 75%.
+>
+> **Amal** — What about my marks in that subject?
+>
+> **AcadAssist** — You scored 40 out of 50 in Series 1, or 80%.
 
-Open the local Vite URL. The frontend uses localhost port 8000. API docs are at http://localhost:8000/docs. Keep a single backend worker for in-process SSE, locks and scheduling.
+The assistant resolves “that subject” to Machine Learning. The attendance forecast accounts for the increase in total classes. Attending two more classes changes the ratio from 7/10 to 9/12, exactly 75%.
 
-## Execution
+## A faculty workflow
 
-Previously the chat route and executor both classified input using keywords and a Groq Llama 3.1 fallback. The executor combined Groq calls, conditional logic and process-local dictionaries. The HTTP application now uses one role-aware LangGraph StateGraph. The old executor remains for shared helpers and historical scripts. Those scripts are outside the supported HTTP path and may need legacy packages.
+Rajesh Nair can publish an assignment without remembering a subject code.
+
+| Step | Assistant | Faculty response |
+|---|---|---|
+| 1 | Which subject? **1. Machine Learning** or **2. Deep Learning** | 1 |
+| 2 | What is the assignment title? | Comparing classification models |
+| 3 | What should students do? | Compare two classifiers and explain one error made by each. |
+| 4 | What is the deadline? | Tomorrow |
+| 5 | Review the subject, title, instructions, deadline and six enrolled recipients. | Confirm |
+
+The backend checks the current roster again before publishing. If the intended recipients have changed, the faculty member must review a fresh proposal. On success, enrolled students receive the assignment in their dashboard, chat and notification bell.
+
+Announcements follow a shorter sequence with a message and an optional event date. Typing **cancel** before confirmation discards the proposed action.
+
+## How the assistant makes decisions
+
+AcadAssist uses one role-aware workflow. The same chat endpoint supports simple questions, requests that need several tools and actions that require explicit approval.
 
 ~~~mermaid
 flowchart TD
-  Chat[JWT and profile lookup] --> Route[Rules and structured Gemini read selection]
-  Route --> Read[Authorized LangChain read tools]
-  Read --> Format[Local reports or general Gemini response]
-  Route --> Gather[Collect fields]
-  Gather -->|missing| Ask[Ask and checkpoint]
-  Ask -->|next turn| Gather
-  Gather --> Preview[Interrupt for review]
-  Preview -->|cancel| End[Clear workflow]
-  Preview -->|confirm| Verify[Check scope, expiry and current proposal]
-  Verify --> Apply[Reserve receipt and apply shared operation]
-  Apply --> History[ChatHistory and existing response envelope]
-  Format --> History
+    UI[React student and faculty portals] --> API[FastAPI authenticates the request]
+    API --> G[LangGraph loads the conversation and selects a route]
+    G --> R[Academic question]
+    G --> W[Proposed change]
+    G --> Q[General question]
+    R --> T[Authorized LangChain tools]
+    T --> S[Academic services]
+    W --> C[Collect missing details]
+    C --> P[Show preview and wait]
+    P -->|Cancel| X[Discard proposal]
+    P -->|Confirm| V[Recheck permissions and current records]
+    V --> S
+    S --> DB[(Academic SQLite database)]
+    DB --> A[Return the result and notify affected users]
+    Q --> M[Gemini]
+    M --> A
+    A --> UI
+    G <--> CP[(Workflow checkpoints)]
 ~~~
 
-LangChain uses ChatGoogleGenerativeAI, a reusable chat prompt and a Pydantic selection schema for up to three permitted read tools. Request-scoped tools accept no model-supplied identity or database arguments. A validated chat reply preserves message IDs, mailto links, certificate forms and assignment drafts. Sensitive transitions use deterministic parsers. Only an exact confirm resumes the saved preview. Student submission and faculty decision are separate approvals.
+- **Intent and tool selection.** Rules handle familiar requests. For less predictable wording, Gemini can propose up to three permitted read tools through a structured response. The backend validates the selection.
+- **Academic calculations.** Python services calculate percentages, attendance forecasts and marks from database records. Common reports remain available without a model connection.
+- **Multi-turn workflows.** LangGraph tracks the selected subject, missing fields and pending decisions. It pauses for confirmation before a sensitive chat operation proceeds.
+- **Human approval.** Confirming a leave application submits it for review. A separate faculty decision determines its outcome. The same distinction applies to certificate requests.
+- **Recovery.** A saved operation receipt protects a confirmed chat action from being applied twice during replay. A newly submitted request is a separate operation.
 
-| Account | Available operations |
-|---|---|
-| Both | Help, profile, subjects, attendance, performance, assignments, announcements, notifications, mark all read, request lists, email drafts |
-| Student | Personal results, attendance forecasts, study recommendations, faculty directory, HOD, leave and certificate applications |
-| Faculty | Assigned roster and marks, low attendance, session marking, individual corrections, departmental decisions, alert checks, assignment drafts, announcements |
+## Technology and code map
 
-Example student turns are “Attendance for AIML501” and “What about my marks in that subject?”. Faculty can ask “Show pending requests”, then “Approve the first one”, then “confirm”. Use cancel to abandon a workflow. Class times require a future timetable source.
+| Component | Responsibility | Source |
+|---|---|---|
+| React, Vite and Axios | Login, dashboards, forms, voice input and chat | [Pages](frontend/src/pages) · [Components](frontend/src/components) |
+| FastAPI and Pydantic | HTTP endpoints, request validation and response formats | [API routes](backend/routes) |
+| LangChain and Google Gemini | Model prompts, structured selection and academic tools | [Model integration](backend/ai/model.py) · [Tools](backend/ai/tools.py) |
+| LangGraph | Conversation routing, checkpoints, review and execution | [Graph](backend/ai/graph.py) · [Workflows](backend/ai/workflows.py) · [Faculty posts](backend/ai/posts.py) |
+| SQLAlchemy and SQLite | Academic records, message history and operation receipts | [Database models](backend/models/database.py) |
+| JWT and resource checks | Account identity, departmental approval and subject enrollment | [Authentication](backend/routes/auth.py) · [Access rules](backend/services/access.py) |
+| Server-sent events and APScheduler | Live chat alerts, notification delivery and scheduled reminders | [Alerts](backend/services/alerts.py) · [Reminders](backend/agents/reminder_agent.py) |
 
-## Memory, configuration and security
+## Sample academic environment
 
-ChatHistory remains account-wide. A JWT login ID separates active workflows, selected subjects, pending lists and bounded general conversation across logins. Tabs sharing a token share a thread. Clearing or deleting messages invalidates that account's workflow threads. Keep AI_CHECKPOINT_PATH (default workflows.sqlite) separate from the academic DB. Protect both files, including backups and journal files. Use separate paths and signing secrets per deployment. Checkpoints can contain request text and historical snapshots. There is no automatic retention job.
+The [sample data generator](backend/demo_data.py) creates **12 students, two faculty members and four subjects** across two departments. The sample roster makes it possible to test both successful interactions and access restrictions.
 
-AI_HISTORY_LIMIT defaults to 10 general conversation entries. AI_CONFIRM_SECONDS defaults to 900. AI_REQUEST_TIMEOUT_SECONDS and AI_MAX_RETRIES default to 30 and 2. Optional mail settings are listed in backend/.env.example. Leave tracing disabled. Never commit keys. Avoid logging SSE query strings containing tokens. Model inputs can include free text, email topics and assignment title or PDF excerpts. Redaction is partial. Only enable external processing for approved data.
+| Department | Faculty | Subjects | Students |
+|---|---|---|---|
+| Artificial Intelligence | Rajesh Nair | AIML501 Machine Learning · AIML502 Deep Learning | S1–S6 |
+| Data Science | Meera Menon | AIML503 Data Science · AIML504 Python Programming | S7–S12 |
 
-Faculty rosters use subject assignment plus matching department and semester. Leave and certificate decisions require matching departments. Existing historical messages and notifications are retained. Review old records before deployment. Existing plaintext password verification requires a separate hashing migration before production.
+For a walkthrough, sign in as Amal in one browser profile and Rajesh in another. Submit a certificate request as Amal, approve it as Rajesh, then download the PDF from Amal’s chat. Sign in as Meera to verify that the request stays within Amal’s department. The [testing guide](TESTING.md) contains the account list and isolated setup.
 
-A unique receipt protects replay of a confirmed graph operation. Independent submissions, direct dashboard retries and external email delivery lack exactly-once guarantees. Attendance remains aggregate. The graph does not create a dated attendance ledger. Check the dashboard after uncertain delivery. Mark Attendance, Create Assignment and New Announcement load faculty assignments from /faculty/subjects and use the student’s attendance row for that subject as the enrollment link. Unassigned subjects are denied. Future work includes secure SSE transport, a delivery outbox and checkpoint retention.
+## Privacy and deployment considerations
 
-In faculty chat, type “Mark attendance” and reply with a subject number or name, a date, and who attended. No subject code is required. Assignment and announcement notifications, chat alerts and reminders use subject enrollment.
+The backend derives identity from the authenticated session. Students can access their own academic records. Faculty attendance and posting permissions depend on subject assignments and enrollment. Leave and certificate reviews use department membership. The language model has no unrestricted SQL tool.
 
-## Publish from faculty chat
+Chat history belongs to the account. Active workflows are separated by login session, with checkpoints stored apart from academic records. Both stores can contain sensitive information. When Gemini is enabled, some free text and assignment excerpts may be sent to Google for processing.
 
-Choose **Create Assignment** or **New Announcement**. Select a listed subject by number or name. Assignment prompts ask for a title, instructions and deadline. Announcement prompts ask for a message and event date. Type **skip** for optional instructions or dates. Dates accept today, tomorrow or YYYY-MM-DD. Check the preview and enrolled student count, then reply **confirm** to publish or **cancel** to discard. If the roster changes before confirmation, start again. Use the Assignments form for file uploads.
+This repository is a **portfolio and evaluation project**. Before using real institutional data, replace plaintext password verification, secure notification stream authentication and define retention policies for chat and checkpoints. Attendance currently uses aggregate counts and a student’s subject attendance row as the enrollment link. A dedicated enrollment table and dated session history would support more detailed audits.
 
-For a local browser test on disposable data, set $env:SKIP_LIVE_AI='1' before running browser_demo.py to skip the live provider question. The regression tests both quick actions, a mid-draft reload and student access after confirmation.
+## Running and evaluating the project
 
-## Validation
+- [Installation and configuration](docs/technical-guide.md#run-locally) covers dependencies, environment variables and starting both services.
+- [Technical guide](docs/technical-guide.md) explains the AI implementation, conversation memory, authorization and operational limits.
+- [Testing guide](TESTING.md) covers disposable data, automated checks, browser walkthroughs, failure recovery and optional live Gemini testing.
+- [Automated tests](backend/tests) and the [Chrome regression script](backend/browser_demo.py) exercise the application with synthetic records.
 
-From backend run .\.ai-env\Scripts\python.exe -m pytest tests -q. See [TESTING.md](TESTING.md) for the full matrix, isolated demo, restart and live provider procedures.
+## License
 
-## Copyright & Proprietary Notice
-
-
-> **NOTICE**
-> This repository is published strictly as a **Public Portfolio Showcase**.
-> All source code, architectural concepts, system designs, and documentation contained herein are protected by proprietary copyright law.
-
-- **Inspection & Evaluation**: Viewing and evaluation permissions are granted solely for hiring, portfolio review, and educational inspection purposes.
-- **Restriction**: Unauthorized copying, cloning, modification, redistribution, or commercial deployment of this software is strictly prohibited without prior written consent from the author.
-
-Refer to the [LICENSE](LICENSE) file for complete legal terms.
+Copyright © 2026. All rights reserved. This project is provided for portfolio review and educational inspection under the [proprietary license](LICENSE). See the license for restrictions on copying, modification, redistribution and commercial use.

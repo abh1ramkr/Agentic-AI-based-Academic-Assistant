@@ -1,43 +1,21 @@
 # AcadAssist — Agentic AI-Based Academic Assistant for Faculty and Students
 
-**AcadAssist brings academic records, conversations and approvals into one application.** Students can check their progress and submit requests. Faculty can record attendance, publish coursework and review applications. Both roles can move between chat and dashboard forms without losing track of the underlying academic records.
+**AcadAssist is an agentic AI assistant and academic management system that automates everyday tasks for students and faculty.** Students can check their progress, apply for leave and download approved certificates in one conversation. Faculty can take attendance, share coursework and review requests from the same chat interface.
 
-[Download the walkthrough (MP4, 54 seconds, 0.95 MB)](https://github.com/abh1ramkr/Agentic-AI-based-Academic-Assistant/raw/refs/heads/main/docs/media/acadassist.mp4) · [Technical guide](docs/technical-guide.md) · [Testing guide](TESTING.md)
+For example, a teacher can type **“Mark attendance”**, pick a subject by number and say **“All present except S2.”** AcadAssist looks up the enrolled students, lists who will be marked present or absent and waits for confirmation. Once the teacher confirms, it updates the records and students can immediately check their new percentages.
+
+The assistant also connects tasks across the two portals. When a student requests a certificate, AcadAssist routes the application to faculty in the student’s department. A faculty member makes the decision. After approval, the assistant delivers a PDF download button directly in the student’s chat.
+
+[Download the Full HD walkthrough](https://github.com/abh1ramkr/Agentic-AI-based-Academic-Assistant/raw/refs/heads/main/demo/acadassist.mp4) · [Demo and screenshots](demo/) · [Installation](docs/technical-guide.md#run-locally) · [Testing guide](TESTING.md)
 
 ## See AcadAssist in action
 
-Amal checks his attendance, asks a follow-up question about marks and requests a bonafide certificate. Rajesh reviews the request, confirms approval and opens the attendance roster for his class. Back in Amal’s chat, the approval message includes a button to download the certificate as a PDF.
+| Student portal | Faculty portal |
+| --- | --- |
+| ![Amal checks his attendance and marks](demo/student-dashboard.png) | ![Rajesh reviews attendance in chat before saving](demo/attendance-preview.png) |
+| ![Amal receives his approved certificate in chat](demo/certificate.png) | ![Rajesh previews a Machine Learning assignment](demo/assignment.png) |
 
-![Approved certificate with a PDF download button in Amal’s student chat](docs/media/certificate.png)
-
-The silent [screen recording](docs/media/acadassist.mp4) and screenshots show the React app connected to FastAPI with fictional accounts in a temporary SQLite database.
-
-<details>
-<summary>View the login screen, both dashboards and attendance form</summary>
-
-### Sign in as a student or faculty member
-
-![Login screen with the student role selected](docs/media/login.png)
-
-### Student dashboard
-
-![Student chat and academic shortcuts](docs/media/student-dashboard.png)
-
-### Faculty dashboard
-
-![Faculty chat and request management shortcuts](docs/media/faculty-dashboard.png)
-
-### Mark attendance
-
-![Attendance form with the enrolled students for AIML501](docs/media/attendance.png)
-
-</details>
-
-## The problem AcadAssist addresses
-
-A student who sees **70% attendance** still needs to know how many classes to attend to reach the required percentage. A faculty member who receives a leave request needs to identify the student, check the pending application, record a decision and tell the student what happened.
-
-AcadAssist connects those steps. It calculates attendance from class counts, remembers the subject during follow-up questions and guides users through decisions that change academic records. A student can start a request in chat, a faculty member can review it on the dashboard, and the student can receive the result in the same conversation.
+The [recording](demo/acadassist.mp4) follows Amal Nair and Rajesh Nair through a complete request and approval cycle, attendance marking, a new assignment and a class announcement. It uses the running React and FastAPI application with fictional records in a temporary database.
 
 ## What students and faculty can do
 
